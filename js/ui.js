@@ -2,7 +2,7 @@
 import * as D from './data.js';
 import { save, store, by, owns, lookOf, setLook, CHARS, KITS, BOOTS, EXTRAS, DANCES, BALLS, FIELDS, COLORS, SUPERS, LEVELS, CUPS, GOALS, STATS, trainOf } from './data.js';
 import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home, cheer } from './game.js';
-import { loadHeads, drawHead, drawPlayer, drawBall, shirt, boot, paintField, drawCrowd, canvas, INK } from './draw.js';
+import { loadHeads, drawHead, drawPlayer, drawSilhouette, drawBall, shirt, boot, paintField, drawCrowd, canvas, INK } from './draw.js';
 import { newCup, rivalOf, levelOf, roundName, report, table, cupPrize } from './cup.js';
 import { sfx, volume } from './audio.js';
 const $ = id => document.getElementById(id), all = q => app.querySelectorAll(q);
@@ -41,7 +41,7 @@ function seg(el, items, cur, pick) { el.replaceChildren(...items.map(([v, t]) =>
 
 // ---------- inicio ----------
 const day = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-function drawHomeUI() { wallet(); $('me').firstElementChild.textContent = hero().name; $('gift').hidden = save.gift.day === day(); $('cupNote').textContent = save.cup ? 'Tienes uno a medias' : ''; }
+function drawHomeUI() { wallet(); const first = !save.picked; $('home').classList.toggle('first', first); $('choose').hidden = !first; for (const e of all('#home .big:not(#choose), #me')) e.hidden = first; $('me').firstElementChild.textContent = hero().name; $('gift').hidden = first || save.gift.day === day(); $('cupNote').textContent = save.cup ? 'Tienes uno a medias' : ''; }
 $('gift').onclick = () => {
   if (save.gift.day === day()) return; const y = new Date(); y.setDate(y.getDate() - 1);
   save.gift.streak = save.gift.day === day(y) ? save.gift.streak + 1 : 1; save.gift.day = day(); const n = D.GIFTS[Math.min(save.gift.streak, 7) - 1]; save.coins += n; store(); sfx('buy'); cheer(); drawHomeUI(); toast(`Regalo del día: ${n} monedas`);
@@ -170,18 +170,22 @@ function thumbFor(k, x) {
   if (k === 'ball') return pic(80, 66, g => drawBall(g, x.id, x.r * 1.2, -.3, 1));
   return pic(130, 68, g => { g.beginPath(); g.roundRect(-60, -32, 120, 64, 6); g.clip(); g.drawImage(fieldPic(x.id), -60, -34, 120, 67); });
 }
+// La primera vez se entra solo a elegir: se toca una cara y se confirma
+let choice = null;
 function drawLocker() {
+  const first = !save.picked; $('locker').classList.toggle('first', first); if (first) { tab = 'hero'; if (choice) save.hero = choice.id; }
   wallet(); const c = hero(), L = lookOf(c), G = $('grid');
   $('tabs').replaceChildren(...TABS.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; sub = 'kit'; trying = null; G.scrollTop = 0; drawLocker(); }; return b; }));
   $('subs').hidden = tab !== 'kit'; if (tab === 'kit') seg($('subs'), [['kit', 'Diseño'], ['c1', 'Color 1'], ['c2', 'Color 2'], ['c3', 'Pantalón'], ['num', 'Dorsal']], sub, v => { sub = v; trying = null; drawLocker(); });
-  G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick; $('buy').hidden = true;
+  G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick || 'Súper: ' + SUPERS[c.sup].name; $('buy').hidden = true;
+  if (first) { b1.textContent = choice ? c.name : '¿Quién eres?'; s1.textContent = choice ? 'Súper: ' + SUPERS[c.sup].name : 'Toca una cara'; $('buy').hidden = !choice; $('buy').textContent = 'Jugar con ' + c.name; }
   if (tab === 'hero') {
-    G.className = 'hero'; const S = SUPERS[c.sup]; s1.textContent = 'Súper: ' + S.name;
-    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.bg); b.setAttribute('aria-pressed', x === c); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { save.hero = x.id; store(); hop(); drawLocker(); }; return b; });
-    const note = document.createElement('div'); note.className = 'tile'; note.style.cssText = 'background:none;border:0;color:#fff;justify-content:center;font-size:14px;text-align:center'; note.textContent = S.text;
+    G.className = 'hero'; const S = SUPERS[c.sup]; if (!first) s1.textContent = 'Súper: ' + S.name;
+    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.bg); b.setAttribute('aria-pressed', x === c && (!first || !!choice)); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { if (first) choice = x; else { save.hero = x.id; store(); } hop(); drawLocker(); }; return b; });
+    const note = document.createElement('div'); note.className = 'tile'; note.style.cssText = 'background:none;border:0;color:#fff;justify-content:center;font-size:14px;text-align:center'; note.textContent = first && !choice ? '' : S.text;
     const tr = document.createElement('div'); tr.className = 'train'; const now = trainOf(c), base = D.totalStats(c, L);
     STATS.forEach((n, i) => { const full = now[i] >= D.TRAIN_MAX, p = D.trainPrice(now[i]), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${n}</span><em>${full ? 'Al máximo' : `Subir ${p} ${coin}`}</em><i class="bar" style="--a:${base[i] / 14 * 100}%;--v:${(base[i] + now[i] * .6) / 14 * 100}%"></i>`; b.onclick = () => { if (full) return toast('Ya está al máximo'); if (pay(p)) { const t = [...now]; t[i]++; save.train[c.id] = t; store(); hop(); drawLocker(); } }; tr.append(b); });
-    G.replaceChildren(...tiles, note, tr); return;
+    G.replaceChildren(...tiles, note, ...(first ? [] : [tr])); return;
   }
   if (tab === 'kit' && sub[0] === 'c') {
     G.className = 'colors'; G.replaceChildren(...COLORS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Color ' + x); b.setAttribute('aria-pressed', L[sub] === x); b.onclick = () => { setLook(c, { [sub]: x }); drawLocker(); }; return b; })); return;
@@ -198,15 +202,16 @@ function drawLocker() {
   const x = trying || by(LISTS[k], cur); b1.textContent = x.name; s1.textContent = k === 'boots' ? (x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus) || 'Sin mejoras') : x.text || c.name;
   if (trying) { const b = $('buy'); b.hidden = false; b.innerHTML = `Comprar por ${trying.price} ${coin}`; }
 }
-$('buy').onclick = () => { const x = trying; if (!x || !pay(x.price)) return; save.owned.push(tab + ':' + x.id); trying = null; wear(tab, x.id); hop(); drawLocker(); goalsCheck(); };
+$('buy').onclick = () => { if (!save.picked) { if (!choice) return; save.picked = true; save.hero = choice.id; store(); sfx('win'); cheer(); return goHome(); } const x = trying; if (!x || !pay(x.price)) return; save.owned.push(tab + ':' + x.id); trying = null; wear(tab, x.id); hop(); drawLocker(); goalsCheck(); };
 let hopT = 0; const hop = () => { hopT = T; };
 function drawStage() {
-  const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) };
+  const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) }, blank = !save.picked && !choice;
   if (trying && L[tab] !== undefined) L[tab] = trying.id;
   const field = tab === 'field' ? (trying?.id || save.field) : null, ball = tab === 'ball' ? (trying?.id || save.ball) : null;
   if (field) { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); }
-  else { g.fillStyle = c.bg; g.fillRect(0, 0, w, h); for (const [a, b, col] of [[.62, .3, '#ffffff24'], [1.02, .72, '#231c4233']]) { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w * 1.1, 0); g.lineTo(w * 1.1, h); g.lineTo(w * b, h); g.fill(); } }
-  const room = trying ? 62 : 14, big = Math.min((h - 74 - room) / 138, w / 96), zoom = field ? .62 : ball ? .8 : 1, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
+  else { g.fillStyle = blank ? '#d1de2f' : c.bg; g.fillRect(0, 0, w, h); for (const [a, b, col] of [[.62, .3, '#ffffff24'], [1.02, .72, '#231c4233']]) { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w * 1.1, 0); g.lineTo(w * 1.1, h); g.lineTo(w * b, h); g.fill(); } }
+  if (blank) { const k = Math.min(h / 150, w / 100), p = by(CHARS, 'pini'); g.save(); g.translate(w / 2, h - 81 * k); g.scale(k, k); drawSilhouette(g, p, lookOf(p), '#231c42'); g.restore(); text(g, '?', w / 2, h - 80 * k, 50 * k, '#d1de2f'); return; }
+  const room = trying || !save.picked ? 62 : 14, big = Math.min((h - 74 - room) / 138, w / 96), zoom = field ? .62 : ball ? .8 : 1, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
   g.save(); g.translate(w / 2 - (ball ? 24 : 0), h - room - 4); g.scale(big * zoom, big * zoom); g.fillStyle = INK; g.globalAlpha = .28; g.beginPath(); g.ellipse(0, 1, 30, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.translate(0, -up); drawPlayer(g, c, L, { t: T, dance: tab === 'dance' ? (trying?.id || L.dance) : null, kick: tab === 'boots' && T % 2.2 < .3 ? (T % 2.2) / .3 : 0 }); g.restore();
   if (ball) { const B = by(BALLS, ball), q = (T * 1.1) % 1; g.save(); g.translate(w / 2 + 48, h - room - B.r * big - Math.sin(q * Math.PI) * 90 * big * B.bounce); g.scale(big, big); drawBall(g, ball, B.r, T * 2, T); g.restore(); }
 }

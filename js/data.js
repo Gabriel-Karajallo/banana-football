@@ -3,15 +3,15 @@
 // cambia `name` y añade el archivo a la lista FILES de sw.js.
 // stats: velocidad, salto y tiro, de 1 a 10 (todos suman 18). toon: cara dibujada mientras no haya foto.
 export const CHARS = [
-  { id: 'alberto', name: 'Alberto', nick: 'El Kiwi', skin: '#eab08a', bg: '#7fb04a', col: ['#5f9e3f', '#f6efdf', '#23141f'], num: 10, stats: [6, 5, 7], sup: 'multi', toon: { hair: '#4a2f22', style: 'corto', beard: .8, glasses: 'redondas' } },
+  { id: 'kiko', name: 'Kiko', skin: '#eab08a', bg: '#7fb04a', col: ['#5f9e3f', '#f6efdf', '#23141f'], num: 10, stats: [6, 5, 7], sup: 'multi', toon: { hair: '#4a2f22', style: 'corto', beard: .8, glasses: 'redondas' } },
   { id: 'carlos', name: 'Carlos', nick: 'El Cera', skin: '#f0c4a0', bg: '#e0a63a', col: ['#f6efdf', '#c9902e', '#3a2a3f'], num: 4, stats: [4, 6, 8], sup: 'ice', toon: { hair: '#a87f4c', style: 'corto', beard: .75, eye: '#4c7a8c' } },
   { id: 'gabi', name: 'Gabi', nick: 'El Paraguayo', src: 'caras/gabi.webp', skin: '#f2aa78', bg: '#d1de2f', col: ['#e64626', '#3a4fa8', '#3a4fa8'], num: 7, stats: [8, 6, 4], sup: 'fire' },
-  { id: 'diego', name: 'Diego', nick: 'DieGOD', skin: '#eaa584', bg: '#8a6bc4', col: ['#6b4fa8', '#f6efdf', '#2e2148'], num: 9, stats: [6, 7, 5], sup: 'giant', toon: { hair: '#3a2430', style: 'corto', beard: .7, glasses: 'pasta' } },
-  { id: 'amigo5', name: 'Amigo 5', nick: 'Falta su ilustración', skin: '#f0b890', bg: '#4a8fd0', col: ['#2f6fc0', '#f6efdf', '#1d2f5e'], num: 8, stats: [7, 7, 4], sup: 'snake', toon: { hair: '#4a2c20', style: 'rizos' } },
-  { id: 'amigo6', name: 'Amigo 6', nick: 'Falta su ilustración', skin: '#c88a5e', bg: '#e0684e', col: ['#b92f3a', '#23141f', '#23141f'], num: 11, stats: [9, 5, 4], sup: 'teleport', toon: { hair: '#2a1a1c', style: 'cresta', beard: .55 } },
-  { id: 'amigo7', name: 'Amigo 7', nick: 'Falta su ilustración', skin: '#f3c39e', bg: '#f0c04a', col: ['#eda32c', '#23141f', '#23141f'], num: 5, stats: [3, 7, 8], sup: 'quake', toon: { hair: '#b07a3c', style: 'largo', brow: '#7a4f28' } },
-  { id: 'amigo8', name: 'Amigo 8', nick: 'Falta su ilustración', skin: '#8f5b3e', bg: '#3f9aa3', col: ['#2a8a8c', '#f6efdf', '#123f4a'], num: 6, stats: [5, 8, 5], sup: 'magnet', toon: { hair: '#1f1418', style: 'corto', beard: .7 } },
-  { id: 'amigo9', name: 'Amigo 9', nick: 'Falta su ilustración', skin: '#e8ab84', bg: '#a9a3b4', col: ['#2a2230', '#a9a3b4', '#f6efdf'], num: 1, stats: [7, 4, 7], sup: 'ghost', toon: { hair: '#5a5058', style: 'calvo', beard: .4, brow: '#3a2f38' } },
+  { id: 'patron', name: 'Patrón', skin: '#eaa584', bg: '#8a6bc4', col: ['#6b4fa8', '#f6efdf', '#2e2148'], num: 9, stats: [6, 7, 5], sup: 'giant', toon: { hair: '#3a2430', style: 'corto', beard: .7, glasses: 'pasta' } },
+  { id: 'reymono', name: 'Rey Mono', skin: '#f0b890', bg: '#4a8fd0', col: ['#2f6fc0', '#f6efdf', '#1d2f5e'], num: 8, stats: [7, 7, 4], sup: 'snake', toon: { hair: '#4a2c20', style: 'rizos' } },
+  { id: 'joshua', name: 'Joshua', skin: '#c88a5e', bg: '#e0684e', col: ['#b92f3a', '#23141f', '#23141f'], num: 11, stats: [9, 5, 4], sup: 'teleport', toon: { hair: '#2a1a1c', style: 'cresta', beard: .55 } },
+  { id: 'gustaf', name: 'Gustaf', skin: '#f3c39e', bg: '#f0c04a', col: ['#eda32c', '#23141f', '#23141f'], num: 5, stats: [3, 7, 8], sup: 'quake', toon: { hair: '#b07a3c', style: 'largo', brow: '#7a4f28' } },
+  { id: 'benyard', name: 'Benyard', skin: '#8f5b3e', bg: '#3f9aa3', col: ['#2a8a8c', '#f6efdf', '#123f4a'], num: 6, stats: [5, 8, 5], sup: 'magnet', toon: { hair: '#1f1418', style: 'corto', beard: .7 } },
+  { id: 'pini', name: 'Pini', skin: '#e8ab84', bg: '#a9a3b4', col: ['#2a2230', '#a9a3b4', '#f6efdf'], num: 1, stats: [7, 4, 7], sup: 'ghost', toon: { hair: '#5a5058', style: 'calvo', beard: .4, brow: '#3a2f38' } },
 ];
 export const STATS = ['Velocidad', 'Salto', 'Tiro'];
 
@@ -78,15 +78,16 @@ export const BALLS = [
 ];
 
 // g: gravedad; grip: agarre; bounce: rebote; wind: viento
+// El `id` es interno (está en las partidas guardadas): para cambiar un sitio, toca el nombre y su dibujo en draw.js
 export const FIELDS = [
-  { id: 'barrio', name: 'El barrio', price: 0, g: 1, grip: 1, bounce: 1, wind: 0, text: 'La pista de siempre' },
-  { id: 'estadio', name: 'Gran estadio', price: 0, g: 1, grip: 1, bounce: 1, wind: 0, text: 'Césped y grada llena' },
-  { id: 'playa', name: 'Playa', price: 70, g: 1, grip: .8, bounce: .7, wind: 0, text: 'En la arena bota poco' },
-  { id: 'nieve', name: 'Nevada', price: 110, g: 1, grip: .22, bounce: .95, wind: 0, text: 'El suelo resbala' },
-  { id: 'azotea', name: 'Azotea', price: 150, g: 1, grip: 1, bounce: 1.05, wind: 1, text: 'El viento mueve el balón' },
-  { id: 'desierto', name: 'Desierto', price: 180, g: 1, grip: .85, bounce: .85, wind: .6, text: 'Arena y algo de viento' },
-  { id: 'volcan', name: 'Volcán', price: 240, g: 1.1, grip: 1, bounce: 1.12, wind: 0, text: 'El balón bota más' },
-  { id: 'luna', name: 'Luna', price: 350, g: .45, grip: .7, bounce: 1, wind: 0, text: 'Casi sin gravedad' },
+  { id: 'barrio', name: 'Bormujos', price: 0, g: 1, grip: 1, bounce: 1, wind: 0, text: 'Las pistas azules' },
+  { id: 'estadio', name: 'Benito Villamarín', price: 0, g: 1, grip: 1, bounce: 1, wind: 0, text: 'Césped y grada llena' },
+  { id: 'playa', name: 'Chipiona', price: 70, g: 1, grip: .8, bounce: .7, wind: 0, text: 'En la arena bota poco' },
+  { id: 'nieve', name: 'Sierra Nevada', price: 110, g: 1, grip: .22, bounce: .95, wind: 0, text: 'El suelo resbala' },
+  { id: 'azotea', name: 'Triana', price: 150, g: 1, grip: 1, bounce: 1.05, wind: 1, text: 'El viento mueve el balón' },
+  { id: 'desierto', name: 'Feria de Abril', price: 180, g: 1, grip: .85, bounce: .85, wind: .6, text: 'Albero y algo de viento' },
+  { id: 'volcan', name: 'Sevilla en agosto', price: 240, g: 1.1, grip: 1, bounce: 1.12, wind: 0, text: 'A 45 grados bota más' },
+  { id: 'luna', name: 'La Cartuja', price: 350, g: .45, grip: .7, bounce: 1, wind: 0, text: 'Casi sin gravedad' },
 ];
 
 export const LEVELS = [
@@ -121,7 +122,7 @@ export const GOALS = [
 // ---------- partida guardada ----------
 const KEY = 'banana-football-save';
 const fresh = () => ({
-  hero: 'gabi', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
+  picked: false, hero: 'gabi', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
   quick: { rival: '', level: 1, time: 60, extras: true, field: '', ball: '' },
   music: 60, sfx: 80, muted: false, vibrate: true, fx: true, pads: 100, seenHelp: false,
   games: 0, wins: 0, scored: 0, clean: 0, diff: 0, streak: 0, bestStreak: 0, supers: 0, legend: 0,
@@ -129,7 +130,10 @@ const fresh = () => ({
 });
 export let save = fresh();
 try {
-  const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+  // Las partidas de antes de poner los nombres guardaban otros identificadores
+  const was = { alberto: 'kiko', diego: 'patron', amigo5: 'reymono', amigo6: 'joshua', amigo7: 'gustaf', amigo8: 'benyard', amigo9: 'pini' };
+  const old = JSON.parse((localStorage.getItem(KEY) || 'null').replace(/"(alberto|diego|amigo[5-9])"/g, (m, k) => `"${was[k]}"`));
+  if (old && old.picked === undefined) old.picked = old.games > 0 || old.owned?.length > 0 || !!old.gift?.day;
   if (old) save = { ...save, ...old, quick: { ...save.quick, ...old.quick } };
 } catch (e) {}
 export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -143,7 +147,7 @@ export const lookOf = c => ({ ...defaultLook(c), ...save.look[c.id] });
 export const setLook = (c, patch) => { save.look[c.id] = { ...save.look[c.id], ...patch }; store(); };
 
 // Los rivales también se arreglan: siempre igual cada uno
-const RIVAL = { alberto: ['rayas', 'cinta'], carlos: ['banda', 'nada'], gabi: ['mitad', 'gafas'], diego: ['pecho', 'nada'], amigo5: ['aros', 'nada'], amigo6: ['mangas', 'nada'], amigo7: ['cuadros', 'gorra'], amigo8: ['banda', 'cascos'], amigo9: ['rayas', 'nada'] };
+const RIVAL = { kiko: ['rayas', 'cinta'], carlos: ['banda', 'nada'], gabi: ['mitad', 'gafas'], patron: ['pecho', 'nada'], reymono: ['aros', 'nada'], joshua: ['mangas', 'nada'], gustaf: ['cuadros', 'gorra'], benyard: ['banda', 'cascos'], pini: ['rayas', 'nada'] };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
 export function rivalLook(c, mine) {
