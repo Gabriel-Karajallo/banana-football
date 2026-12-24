@@ -36,7 +36,7 @@ function wallet() { for (const c of all('.coins')) c.textContent = save.coins; }
 function pic(w, h, fn) { const d = Math.min(devicePixelRatio || 1, 2), c = canvas(w * d, h * d), g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2, h / 2); fn(g, w, h); return c; }
 const headPic = (c, extra = 'nada', s = 78) => pic(s, s, g => { const k = s / 100; g.scale(k, k); drawHead(g, c, extra, 1); });
 function fit(c) { const r = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!r) return null; if (c.width !== Math.round(r * d) || c.height !== Math.round(h * d)) { c.width = Math.round(r * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r, h); return [g, r, h]; }
-const thumbs = {}; const fieldPic = id => thumbs[id] ||= (() => { const c = paintField(id, 1000, 560, 450, .2); if (id === 'estadio') { const g = c.getContext('2d'); g.setTransform(.2, 0, 0, .2, 0, 0); drawCrowd(g, 0, 1000, 458, 0, false); } return c; })();
+const thumbs = {}; const fieldPic = id => thumbs[id] ||= (() => { const c = paintField(id, 1000, 560, 450, .4); if (id === 'estadio') { const g = c.getContext('2d'); g.setTransform(.4, 0, 0, .4, 0, 0); drawCrowd(g, 0, 1000, 458, 0, false); } return c; })();
 function seg(el, items, cur, pick) { el.replaceChildren(...items.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', v === cur); b.onclick = () => pick(v); return b; })); }
 
 // ---------- inicio ----------
@@ -55,7 +55,7 @@ function cycle(el, list, kind, key, thumb) {
   const mk = (d, n) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', d < 0 ? 'Anterior' : 'Siguiente'); b.innerHTML = icon(n); b.onclick = () => { const y = own[(i + d + own.length) % own.length]; Q()[key] = y ? y.id : ''; store(); drawQuick(); }; return b; };
   const m = document.createElement('div'), p = document.createElement('p'); p.innerHTML = `<b>${x ? x.name : kind === 'field' ? 'Campo al azar' : 'Balón al azar'}</b><span>${x ? x.text : 'Entre los que tienes'}</span>`; m.append(thumb(x), p); el.replaceChildren(mk(-1, 'back'), m, mk(1, 'next'));
 }
-const dice = () => pic(52, 36, g => { g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText('?', 0, 2); });
+const dice = () => pic(52, 36, g => { g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6efdf'; g.fillText('?', 0, 2); });
 function drawQuick() {
   const q = Q(); seg($('q-level'), LEVELS.map((l, i) => [i, l.name]), q.level, v => { q.level = v; store(); drawQuick(); });
   seg($('q-time'), [[60, '1 min'], [90, '1:30'], [120, '2 min']], q.time, v => { q.time = v; store(); drawQuick(); });
@@ -63,7 +63,7 @@ function drawQuick() {
   cycle($('q-field'), FIELDS, 'field', 'field', x => x ? pic(52, 36, g => g.drawImage(fieldPic(x.id), -32, -18, 64, 36)) : dice());
   cycle($('q-ball'), BALLS, 'ball', 'ball', x => x ? pic(52, 36, g => drawBall(g, x.id, Math.min(16, x.r * .8), -.3, 1)) : dice());
   const r = rival(), list = [null, ...CHARS.filter(c => c.id !== save.hero)];
-  $('rivals').replaceChildren(...list.map(c => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', c === r); b.setAttribute('aria-label', c ? c.name : 'Rival al azar'); b.style.setProperty('--c', c ? c.col[0] : '#fff'); if (c) b.append(headPic(c, 'nada', 64)); else b.textContent = '?'; b.onclick = () => { q.rival = c ? c.id : ''; store(); drawQuick(); }; return b; }));
+  $('rivals').replaceChildren(...list.map(c => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', c === r); b.setAttribute('aria-label', c ? c.name : 'Rival al azar'); b.style.setProperty('--c', c ? c.bg : '#f6efdf'); if (c) b.append(headPic(c, 'nada', 64)); else b.textContent = '?'; b.onclick = () => { q.rival = c ? c.id : ''; store(); drawQuick(); }; return b; }));
 }
 $('q-extras').onclick = () => { Q().extras = !Q().extras; store(); drawQuick(); };
 const any = l => l[Math.random() * l.length | 0];
@@ -164,7 +164,7 @@ const plusText = p => p.map((v, i) => v ? `+${v} ${['vel.', 'salto', 'tiro'][i]}
 function thumbFor(k, x) {
   const L = lookOf(hero());
   if (k === 'kit') return pic(80, 66, g => shirt(g, { ...L, kit: x.id }, -34, -30, 68, 60));
-  if (k === 'boots') return pic(80, 66, g => { g.scale(2.1, 2.1); g.translate(-6, -2); boot(g, x, 1); });
+  if (k === 'boots') return pic(80, 66, g => { const q = x.fx ? 1.75 : 2.1; g.scale(q, q); g.translate(x.fx === 'wing' ? -1 : -5, -2); boot(g, x, 1); });
   if (k === 'extra') return pic(90, 80, g => { g.translate(0, 8); g.scale(.68, .68); drawHead(g, hero(), x.id, 1); });
   if (k === 'dance') return pic(90, 80, g => { g.translate(0, 38); g.scale(.45, .45); drawPlayer(g, hero(), L, { t: { giro: .1, avion: .3, voltereta: .3, robot: .2, ola: .3 }[x.id] || .2, dance: x.id }); });
   if (k === 'ball') return pic(80, 66, g => drawBall(g, x.id, x.r * 1.2, -.3, 1));
@@ -177,7 +177,7 @@ function drawLocker() {
   G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick; $('buy').hidden = true;
   if (tab === 'hero') {
     G.className = 'hero'; const S = SUPERS[c.sup]; s1.textContent = 'Súper: ' + S.name;
-    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.col[0]); b.setAttribute('aria-pressed', x === c); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { save.hero = x.id; store(); hop(); drawLocker(); }; return b; });
+    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.bg); b.setAttribute('aria-pressed', x === c); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { save.hero = x.id; store(); hop(); drawLocker(); }; return b; });
     const note = document.createElement('div'); note.className = 'tile'; note.style.cssText = 'background:none;border:0;color:#fff;justify-content:center;font-size:14px;text-align:center'; note.textContent = S.text;
     const tr = document.createElement('div'); tr.className = 'train'; const now = trainOf(c), base = D.totalStats(c, L);
     STATS.forEach((n, i) => { const full = now[i] >= D.TRAIN_MAX, p = D.trainPrice(now[i]), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${n}</span><em>${full ? 'Al máximo' : `Subir ${p} ${coin}`}</em><i class="bar" style="--a:${base[i] / 14 * 100}%;--v:${(base[i] + now[i] * .6) / 14 * 100}%"></i>`; b.onclick = () => { if (full) return toast('Ya está al máximo'); if (pay(p)) { const t = [...now]; t[i]++; save.train[c.id] = t; store(); hop(); drawLocker(); } }; tr.append(b); });
@@ -205,8 +205,8 @@ function drawStage() {
   if (trying && L[tab] !== undefined) L[tab] = trying.id;
   const field = tab === 'field' ? (trying?.id || save.field) : null, ball = tab === 'ball' ? (trying?.id || save.ball) : null;
   if (field) { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); }
-  else { g.fillStyle = c.col[0]; g.globalAlpha = .55; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.fillStyle = '#ffffff30'; for (let i = -1; i < 7; i++) { g.beginPath(); g.moveTo(i * 50 + 12, 0); g.lineTo(i * 50 + 34, 0); g.lineTo(i * 50 - 46, h); g.lineTo(i * 50 - 68, h); g.fill(); } }
-  const room = trying ? 62 : 14, big = Math.min((h - 54 - room) / 138, w / 96), zoom = field ? .62 : ball ? .8 : 1, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
+  else { g.fillStyle = c.bg; g.fillRect(0, 0, w, h); for (const [a, b, col] of [[.62, .3, '#ffffff24'], [1.02, .72, '#231c4233']]) { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w * 1.1, 0); g.lineTo(w * 1.1, h); g.lineTo(w * b, h); g.fill(); } }
+  const room = trying ? 62 : 14, big = Math.min((h - 74 - room) / 138, w / 96), zoom = field ? .62 : ball ? .8 : 1, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
   g.save(); g.translate(w / 2 - (ball ? 24 : 0), h - room - 4); g.scale(big * zoom, big * zoom); g.fillStyle = INK; g.globalAlpha = .28; g.beginPath(); g.ellipse(0, 1, 30, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.translate(0, -up); drawPlayer(g, c, L, { t: T, dance: tab === 'dance' ? (trying?.id || L.dance) : null, kick: tab === 'boots' && T % 2.2 < .3 ? (T % 2.2) / .3 : 0 }); g.restore();
   if (ball) { const B = by(BALLS, ball), q = (T * 1.1) % 1; g.save(); g.translate(w / 2 + 48, h - room - B.r * big - Math.sin(q * Math.PI) * 90 * big * B.bounce); g.scale(big, big); drawBall(g, ball, B.r, T * 2, T); g.restore(); }
 }
@@ -214,12 +214,12 @@ function drawVs() {
   const f = fit($('vs')); if (!f) return; const [g, w, h] = f, me = hero(), r = rival(), mine = lookOf(me), k = Math.min(h / 164, w / 230);
   for (const [x, c, L, fl] of [[w * .27, me, mine, false], [w * .73, r, r && D.rivalLook(r, mine), true]]) {
     g.fillStyle = INK; g.globalAlpha = .25; g.beginPath(); g.ellipse(x, h - 24, 34 * k, 6 * k, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-    if (c) { g.save(); g.translate(x, h - 25); g.scale(k, k); drawPlayer(g, c, L, { t: T + (fl ? 1 : 0), flip: fl }); g.restore(); } else text(g, '?', x, h * .5, 90 * k, '#fff');
-    text(g, c ? c.name : 'Al azar', x, h - 10, 18, '#fff');
+    if (c) { g.save(); g.translate(x, h - 25); g.scale(k, k); drawPlayer(g, c, L, { t: T + (fl ? 1 : 0), flip: fl }); g.restore(); } else text(g, '?', x, h * .5, 90 * k, '#f6efdf');
+    text(g, c ? c.name : 'Al azar', x, h - 10, 18, '#f6efdf');
   }
-  text(g, 'VS', w / 2, h * .45, 34 * k, '#ffd23f');
+  text(g, 'VS', w / 2, h * .45, 34 * k, '#d1de2f');
 }
-function text(g, t, x, y, s, c) { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = s * .26; g.strokeStyle = INK; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); }
+function text(g, t, x, y, s, c) { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.fillStyle = c; g.fillText(t, x, y); }
 let lastT = 0; (function loop(now = 0) { requestAnimationFrame(loop); T += Math.min(.05, (now - lastT) / 1000); lastT = now; if (running()) return; if (here === 'locker') drawStage(); if (here === 'quick') drawVs(); })();
 
 // ---------- logros ----------

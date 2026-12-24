@@ -1,7 +1,7 @@
 // ---------- el partido: físicas, súpers, sorpresas e IA (sin dibujar nada) ----------
 // Mundo: x de 0 a 1000; y es la altura sobre el suelo (hacia arriba).
 export const W = 1000, GOAL_W = 74, GOAL_H = 165, CEIL = 560;
-const G = 950, PG = 1650, HEAD = 34, HEAD_Y = 84;
+const G = 950, PG = 1650, HEAD = 34, HEAD_Y = 88;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 

@@ -3,28 +3,28 @@
 // cambia `name` y añade el archivo a la lista FILES de sw.js.
 // stats: velocidad, salto y tiro, de 1 a 10 (todos suman 18). toon: cara dibujada mientras no haya foto.
 export const CHARS = [
-  { id: 'alberto', name: 'Alberto', nick: 'El Kiwi', src: 'caras/alberto.png', skin: '#c99a72', col: ['#7fc241', '#1f5c2e', '#ffffff'], num: 10, stats: [6, 5, 7], sup: 'multi' },
-  { id: 'carlos', name: 'Carlos', nick: 'El Cera', src: 'caras/carlos.png', skin: '#e9dfc8', col: ['#fff4d6', '#d8a93a', '#3a2f1c'], num: 4, stats: [4, 6, 8], sup: 'ice' },
-  { id: 'gabi', name: 'Gabi', nick: 'El Paraguayo', src: 'caras/gabi.png', skin: '#e2ab85', col: ['#ff7a5c', '#ffd23f', '#b3223f'], num: 7, stats: [8, 6, 4], sup: 'fire' },
-  { id: 'diego', name: 'Diego', nick: 'DieGOD', src: 'caras/diego.png', skin: '#dba58c', col: ['#a86be0', '#ffffff', '#3d1f66'], num: 9, stats: [6, 7, 5], sup: 'giant' },
-  { id: 'amigo5', name: 'Amigo 5', nick: 'Falta su foto', skin: '#f0c39c', col: ['#2f7de0', '#ffffff', '#17336b'], num: 8, stats: [7, 7, 4], sup: 'snake', toon: { hair: '#3a2416', style: 'rizos' } },
-  { id: 'amigo6', name: 'Amigo 6', nick: 'Falta su foto', skin: '#c98d62', col: ['#e23b3b', '#20242e', '#20242e'], num: 11, stats: [9, 5, 4], sup: 'teleport', toon: { hair: '#17130f', style: 'cresta', beard: 1 } },
-  { id: 'amigo7', name: 'Amigo 7', nick: 'Falta su foto', skin: '#f4cfb0', col: ['#ffb01f', '#20242e', '#20242e'], num: 5, stats: [3, 7, 8], sup: 'quake', toon: { hair: '#d99a3c', style: 'largo' } },
-  { id: 'amigo8', name: 'Amigo 8', nick: 'Falta su foto', skin: '#8a5a3c', col: ['#17b8a6', '#ffffff', '#0d4f57'], num: 6, stats: [5, 8, 5], sup: 'magnet', toon: { hair: '#120d0a', style: 'corto', beard: 1 } },
-  { id: 'amigo9', name: 'Amigo 9', nick: 'Falta su foto', skin: '#eab892', col: ['#20242e', '#9aa4b5', '#ffffff'], num: 1, stats: [7, 4, 7], sup: 'ghost', toon: { hair: '#6b6b70', style: 'calvo', glasses: 1 } },
+  { id: 'alberto', name: 'Alberto', nick: 'El Kiwi', skin: '#eab08a', bg: '#7fb04a', col: ['#5f9e3f', '#f6efdf', '#23141f'], num: 10, stats: [6, 5, 7], sup: 'multi', toon: { hair: '#4a2f22', style: 'corto', beard: .8, glasses: 'redondas' } },
+  { id: 'carlos', name: 'Carlos', nick: 'El Cera', skin: '#f0c4a0', bg: '#e0a63a', col: ['#f6efdf', '#c9902e', '#3a2a3f'], num: 4, stats: [4, 6, 8], sup: 'ice', toon: { hair: '#a87f4c', style: 'corto', beard: .75, eye: '#4c7a8c' } },
+  { id: 'gabi', name: 'Gabi', nick: 'El Paraguayo', src: 'caras/gabi.webp', skin: '#f2aa78', bg: '#d1de2f', col: ['#e64626', '#3a4fa8', '#3a4fa8'], num: 7, stats: [8, 6, 4], sup: 'fire' },
+  { id: 'diego', name: 'Diego', nick: 'DieGOD', skin: '#eaa584', bg: '#8a6bc4', col: ['#6b4fa8', '#f6efdf', '#2e2148'], num: 9, stats: [6, 7, 5], sup: 'giant', toon: { hair: '#3a2430', style: 'corto', beard: .7, glasses: 'pasta' } },
+  { id: 'amigo5', name: 'Amigo 5', nick: 'Falta su ilustración', skin: '#f0b890', bg: '#4a8fd0', col: ['#2f6fc0', '#f6efdf', '#1d2f5e'], num: 8, stats: [7, 7, 4], sup: 'snake', toon: { hair: '#4a2c20', style: 'rizos' } },
+  { id: 'amigo6', name: 'Amigo 6', nick: 'Falta su ilustración', skin: '#c88a5e', bg: '#e0684e', col: ['#b92f3a', '#23141f', '#23141f'], num: 11, stats: [9, 5, 4], sup: 'teleport', toon: { hair: '#2a1a1c', style: 'cresta', beard: .55 } },
+  { id: 'amigo7', name: 'Amigo 7', nick: 'Falta su ilustración', skin: '#f3c39e', bg: '#f0c04a', col: ['#eda32c', '#23141f', '#23141f'], num: 5, stats: [3, 7, 8], sup: 'quake', toon: { hair: '#b07a3c', style: 'largo', brow: '#7a4f28' } },
+  { id: 'amigo8', name: 'Amigo 8', nick: 'Falta su ilustración', skin: '#8f5b3e', bg: '#3f9aa3', col: ['#2a8a8c', '#f6efdf', '#123f4a'], num: 6, stats: [5, 8, 5], sup: 'magnet', toon: { hair: '#1f1418', style: 'corto', beard: .7 } },
+  { id: 'amigo9', name: 'Amigo 9', nick: 'Falta su ilustración', skin: '#e8ab84', bg: '#a9a3b4', col: ['#2a2230', '#a9a3b4', '#f6efdf'], num: 1, stats: [7, 4, 7], sup: 'ghost', toon: { hair: '#5a5058', style: 'calvo', beard: .4, brow: '#3a2f38' } },
 ];
 export const STATS = ['Velocidad', 'Salto', 'Tiro'];
 
 export const SUPERS = {
-  fire: { name: 'Cañonazo', text: 'Tu próximo toque sale ardiendo directo a puerta.', col: '#ff6a1f' },
-  ice: { name: 'Congelar', text: 'Deja al rival hecho un cubito dos segundos.', col: '#6fd6ff' },
-  giant: { name: 'Modo gigante', text: 'Creces y chutas más fuerte durante seis segundos.', col: '#b57aff' },
-  snake: { name: 'Tiro serpiente', text: 'El balón va a puerta haciendo eses.', col: '#5ee05a' },
-  teleport: { name: 'Teletransporte', text: 'Apareces detrás del balón y chutas.', col: '#ff5fc4' },
-  magnet: { name: 'Imán', text: 'El balón se te pega al pie durante cinco segundos.', col: '#ff4d4d' },
-  ghost: { name: 'Balón fantasma', text: 'Chute fuerte con el balón casi invisible.', col: '#cfd8ea' },
+  fire: { name: 'Cañonazo', text: 'Tu próximo toque sale ardiendo directo a puerta.', col: '#ee5a2b' },
+  ice: { name: 'Congelar', text: 'Deja al rival hecho un cubito dos segundos.', col: '#7cc4dc' },
+  giant: { name: 'Modo gigante', text: 'Creces y chutas más fuerte durante seis segundos.', col: '#9a78d0' },
+  snake: { name: 'Tiro serpiente', text: 'El balón va a puerta haciendo eses.', col: '#7fb04a' },
+  teleport: { name: 'Teletransporte', text: 'Apareces detrás del balón y chutas.', col: '#e07a9c' },
+  magnet: { name: 'Imán', text: 'El balón se te pega al pie durante cinco segundos.', col: '#e8654a' },
+  ghost: { name: 'Balón fantasma', text: 'Chute fuerte con el balón casi invisible.', col: '#cfc8dc' },
   quake: { name: 'Terremoto', text: 'El rival sale volando y el balón, hacia su puerta.', col: '#d99a4a' },
-  multi: { name: 'Lluvia de balones', text: 'Tres balones en juego y todos valen gol.', col: '#a6e84f' },
+  multi: { name: 'Lluvia de balones', text: 'Tres balones en juego y todos valen gol.', col: '#d1de2f' },
 };
 
 export const KITS = [
@@ -34,7 +34,7 @@ export const KITS = [
   { id: 'rayo', name: 'Rayo', price: 140 }, { id: 'estrellas', name: 'Estrellas', price: 160 }, { id: 'camuflaje', name: 'Camuflaje', price: 180 },
   { id: 'llamas', name: 'Llamas', price: 240 }, { id: 'esmoquin', name: 'Esmoquin', price: 300 },
 ];
-export const COLORS = ['#ffffff', '#9aa4b5', '#20242e', '#e23b3b', '#8f1d3f', '#ff7a2f', '#ffb01f', '#ffe14d', '#7fc241', '#1f7a3c', '#17b8a6', '#5cc3ff', '#2f7de0', '#17336b', '#a86be0', '#ff6fb0'];
+export const COLORS = ['#f6efdf', '#a9a3b4', '#23141f', '#e64626', '#8f1f3a', '#ee7b32', '#eda32c', '#f2d33c', '#d1de2f', '#4c8f3c', '#2a8a8c', '#6bb8d8', '#3a4fa8', '#1d2650', '#6b4fa8', '#e07a9c'];
 
 // plus: lo que suman a [velocidad, salto, tiro]
 export const BOOTS = [
@@ -93,9 +93,9 @@ export const LEVELS = [
   { name: 'Fácil', prize: 1 }, { name: 'Normal', prize: 1.5 }, { name: 'Difícil', prize: 2.2 }, { name: 'Leyenda', prize: 3 },
 ];
 export const CUPS = [
-  { id: 'copa', name: 'Copa de colegas', text: 'Cuartos, semifinal y final. Si pierdes, fuera.', prize: 120, col: '#ffcf3f' },
-  { id: 'liga', name: 'Liga de la peña', text: 'Todos contra todos en ocho partidos. Gana quien sume más puntos.', prize: 200, col: '#5cc3ff' },
-  { id: 'reto', name: 'Ocho seguidos', text: 'Gana a los ocho, uno tras otro y cada vez más difíciles.', prize: 300, col: '#ff6a5c' },
+  { id: 'copa', name: 'Copa de colegas', text: 'Cuartos, semifinal y final. Si pierdes, fuera.', prize: 120, col: '#d1de2f' },
+  { id: 'liga', name: 'Liga de la peña', text: 'Todos contra todos en ocho partidos. Gana quien sume más puntos.', prize: 200, col: '#4fa3ad' },
+  { id: 'reto', name: 'Ocho seguidos', text: 'Gana a los ocho, uno tras otro y cada vez más difíciles.', prize: 300, col: '#e8654a' },
 ];
 export const GIFTS = [20, 25, 30, 40, 50, 60, 100];
 
@@ -121,7 +121,7 @@ export const GOALS = [
 // ---------- partida guardada ----------
 const KEY = 'banana-football-save';
 const fresh = () => ({
-  hero: 'alberto', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
+  hero: 'gabi', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
   quick: { rival: '', level: 1, time: 60, extras: true, field: '', ball: '' },
   music: 60, sfx: 80, muted: false, vibrate: true, fx: true, pads: 100, seenHelp: false,
   games: 0, wins: 0, scored: 0, clean: 0, diff: 0, streak: 0, bestStreak: 0, supers: 0, legend: 0,
