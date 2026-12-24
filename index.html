@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Banana Football</title>
+<meta name="description" content="Fútbol de cabezones con la cara de tus colegas.">
+<meta name="theme-color" content="#14213d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Banana Football">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="display:none">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7" stroke-width="3.600"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 5l7 7-7 7" stroke-width="3.600"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.500 6 .800-4.400 4.200 1.100 6-5.300-3-5.300 3 1.100-6L3.400 9.800l6-.800z"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 3 1.500 5 4 5M17 6h4c0 3-1.500 5-4 5M12 15v4M8 20h8"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.500S10.500 3 12 7c1.500-4 5-4 5-2.500S15 7 12 7"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
+</svg>
+<div id="app">
+<div id="safe" aria-hidden="true"></div>
+<canvas id="c" role="img" aria-label="Campo de juego"></canvas>
+
+<div id="hud" hidden>
+  <div class="side"><span id="n0" class="who"></span><span class="gauge"><i id="c0"></i></span></div>
+  <div id="board"><b id="s0">0</b><span id="time">1:00</span><b id="s1">0</b></div>
+  <div class="side r"><span id="n1" class="who"></span><span class="gauge"><i id="c1"></i></span></div>
+  <button id="pause" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.500"/></svg></button>
+</div>
+<div id="banner" role="status" hidden></div>
+<div id="pads" hidden>
+  <div id="b-left" class="pad"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z" fill="currentColor"/></svg></div>
+  <div id="b-right" class="pad"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z" fill="currentColor"/></svg></div>
+  <div id="b-sup" class="pad"><svg viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 9-11h-6z" fill="currentColor"/></svg><span id="supName"></span></div>
+  <div id="b-jump" class="pad"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11L12 4.500l6.500 6.500" stroke-width="4"/></svg><span>Saltar</span></div>
+  <div id="b-kick" class="pad"><svg viewBox="0 0 24 24"><path d="M4 4v13h17c0-4-3-4.500-7-5.500C11 10.500 10 8 10 4zM5 20.500h15" stroke-width="2.600"/></svg><span>Chutar</span></div>
+</div>
+
+<main id="home">
+  <div id="topbar"><span class="purse"><i class="coin"></i><b class="coins"></b></span><button id="gift" type="button"><svg><use href="#i-gift"/></svg>Regalo</button><span class="grow"></span>
+    <button class="ic" type="button" data-go="goals" aria-label="Logros"><svg><use href="#i-star"/></svg></button><button class="ic" type="button" data-go="settings" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button></div>
+  <button id="me" type="button" data-go="locker" data-tab="hero"><b></b><span>Cambiar de cabezón</span></button>
+  <nav><h1>Banana Football</h1>
+    <button class="big play" type="button" data-go="quick">Partido rápido</button>
+    <button class="big cup" type="button" data-go="cups">Torneos<small id="cupNote"></small></button>
+    <button class="big dress" type="button" data-go="locker" data-tab="kit">Vestuario</button></nav>
+</main>
+
+<section id="quick" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Partido rápido</h2></header>
+  <div class="cols"><canvas id="vs" aria-hidden="true"></canvas>
+  <div class="opts"><div class="seg" id="q-level" role="group" aria-label="Dificultad"></div>
+    <div class="pick" id="q-field"></div><div class="pick" id="q-ball"></div>
+    <div class="two"><div class="seg" id="q-time" role="group" aria-label="Duración"></div><button id="q-extras" class="toggle" type="button">Sorpresas</button></div></div></div>
+  <footer><div id="rivals" role="group" aria-label="Rival"></div><button id="play" class="main" type="button">Jugar</button></footer></section>
+
+<section id="cups" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2 id="cupTitle">Torneos</h2><div class="seg" id="cupLevel" role="group" aria-label="Dificultad"></div></header><div id="cupBody"></div></section>
+
+<section id="locker" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><div id="tabs" role="group" aria-label="Secciones"></div><span class="purse"><i class="coin"></i><b class="coins"></b></span></header>
+  <div class="cols"><div id="stand"><canvas id="stage" aria-hidden="true"></canvas><p id="info" aria-live="polite"><b></b><span></span></p><button id="buy" class="main" type="button" hidden></button></div>
+  <div id="shelf"><div id="subs" class="seg" role="group" hidden></div><div id="grid"></div></div></div></section>
+
+<section id="goals" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Logros</h2><span id="stats"></span></header><ul id="goalList"></ul></section>
+
+<section id="settings" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Ajustes</h2></header>
+  <div id="fields"><label>Música<input id="set-music" type="range" min="0" max="100" step="5"></label><label>Efectos<input id="set-sfx" type="range" min="0" max="100" step="5"></label>
+  <label>Tamaño de los botones<input id="set-pads" type="range" min="80" max="125" step="5"></label>
+  <button class="toggle" data-set="vibrate" type="button">Vibración</button><button class="toggle" data-set="fx" type="button">Temblor y efectos</button>
+  <button id="again" type="button">Ver cómo se juega</button><button id="wipe" type="button">Borrar mi progreso</button></div></section>
+
+<div id="modal" hidden><div class="card" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+</div>
+<main id="gate" hidden>
+<img src="icons/banana.svg" alt="" width="240" height="240">
+<div><h1>Banana Football</h1>
+<p id="g-msg">Fútbol de cabezones con la cara de tus colegas. Instálalo para jugar.</p>
+<button id="g-btn" type="button">Instalar</button>
+<ol id="g-ios" hidden>
+<li>Toca <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.500L12 2.500l4 4M8 10H5v11h14V10h-3"/></svg><small>Si no lo ves, está dentro del botón de los tres puntos.</small></li>
+<li>Elige <b>Añadir a pantalla de inicio</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg></li>
+<li>Toca <b>Añadir</b></li></ol>
+<p id="g-how" hidden>Tu navegador no ha abierto la instalación. Si ya lo tienes instalado, ábrelo desde su icono. Si no, abre el menú de los tres puntos y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p></div>
+</main>
+<script src="gate.js"></script>
+</body>
+</html>

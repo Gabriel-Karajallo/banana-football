@@ -1,0 +1,247 @@
+// ---------- menús ----------
+import * as D from './data.js';
+import { save, store, by, owns, lookOf, setLook, CHARS, KITS, BOOTS, EXTRAS, DANCES, BALLS, FIELDS, COLORS, SUPERS, LEVELS, CUPS, GOALS, STATS, trainOf } from './data.js';
+import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home, cheer } from './game.js';
+import { loadHeads, drawHead, drawPlayer, drawBall, shirt, boot, paintField, drawCrowd, canvas, INK } from './draw.js';
+import { newCup, rivalOf, levelOf, roundName, report, table, cupPrize } from './cup.js';
+import { sfx, volume } from './audio.js';
+const $ = id => document.getElementById(id), all = q => app.querySelectorAll(q);
+const hero = () => by(CHARS, save.hero), coin = '<i class="coin"></i>';
+const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+
+// ---------- navegación, con el botón atrás de Android ----------
+let here = 'home';
+const DRAW = { home: drawHomeUI, quick: drawQuick, cups: drawCups, locker: drawLocker, goals: drawGoals, settings: drawSettings };
+function show(id, push = true) {
+  for (const s of all('.screen')) s.hidden = s.id !== id; $('home').hidden = id !== 'home' || running(); home.on = id === 'home' && !running(); here = id;
+  if (push && id !== 'home') history.pushState({ id }, ''); DRAW[id]();
+}
+addEventListener('popstate', () => { if (running()) { history.pushState({}, ''); askPause(); } else if (!$('modal').hidden && closeable) closeModal(); else show('home', false); });
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; sfx('tap');
+  if (b.dataset.tab && b.dataset.go) tab = b.dataset.tab;
+  if (b.dataset.go) show(b.dataset.go);
+  if (b.classList.contains('back')) history.back();
+});
+let closeable = true;
+function modal(html, can = true) { closeable = can; $('modal').hidden = false; const c = $('modal').firstElementChild; c.innerHTML = html; c.scrollTop = 0; return c; }
+function closeModal() { $('modal').hidden = true; }
+let toasts = [], toasting = false;
+function toast(t) { toasts.push(t); if (!toasting) nextToast(); }
+function nextToast() { const t = toasts.shift(); toasting = !!t; $('toast').hidden = !t; if (t) { $('toast').textContent = t; setTimeout(nextToast, 2300); } }
+function pay(n) { if (save.coins < n) { sfx('no'); toast(`Te faltan ${n - save.coins} monedas`); return false; } save.coins -= n; sfx('buy'); store(); wallet(); return true; }
+function wallet() { for (const c of all('.coins')) c.textContent = save.coins; }
+
+// ---------- dibujitos ----------
+function pic(w, h, fn) { const d = Math.min(devicePixelRatio || 1, 2), c = canvas(w * d, h * d), g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2, h / 2); fn(g, w, h); return c; }
+const headPic = (c, extra = 'nada', s = 78) => pic(s, s, g => { const k = s / 100; g.scale(k, k); drawHead(g, c, extra, 1); });
+function fit(c) { const r = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!r) return null; if (c.width !== Math.round(r * d) || c.height !== Math.round(h * d)) { c.width = Math.round(r * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r, h); return [g, r, h]; }
+const thumbs = {}; const fieldPic = id => thumbs[id] ||= (() => { const c = paintField(id, 1000, 560, 450, .2); if (id === 'estadio') { const g = c.getContext('2d'); g.setTransform(.2, 0, 0, .2, 0, 0); drawCrowd(g, 0, 1000, 458, 0, false); } return c; })();
+function seg(el, items, cur, pick) { el.replaceChildren(...items.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', v === cur); b.onclick = () => pick(v); return b; })); }
+
+// ---------- inicio ----------
+const day = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+function drawHomeUI() { wallet(); $('me').firstElementChild.textContent = hero().name; $('gift').hidden = save.gift.day === day(); $('cupNote').textContent = save.cup ? 'Tienes uno a medias' : ''; }
+$('gift').onclick = () => {
+  if (save.gift.day === day()) return; const y = new Date(); y.setDate(y.getDate() - 1);
+  save.gift.streak = save.gift.day === day(y) ? save.gift.streak + 1 : 1; save.gift.day = day(); const n = D.GIFTS[Math.min(save.gift.streak, 7) - 1]; save.coins += n; store(); sfx('buy'); cheer(); drawHomeUI(); toast(`Regalo del día: ${n} monedas`);
+};
+
+// ---------- partido rápido ----------
+const Q = () => save.quick;
+function rival() { return CHARS.find(c => c.id === Q().rival && c.id !== save.hero) || null; }
+function cycle(el, list, kind, key, thumb) {
+  const own = [null, ...list.filter(x => owns(kind, x))], i = Math.max(0, own.findIndex(x => x && x.id === Q()[key])), x = own[i];
+  const mk = (d, n) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', d < 0 ? 'Anterior' : 'Siguiente'); b.innerHTML = icon(n); b.onclick = () => { const y = own[(i + d + own.length) % own.length]; Q()[key] = y ? y.id : ''; store(); drawQuick(); }; return b; };
+  const m = document.createElement('div'), p = document.createElement('p'); p.innerHTML = `<b>${x ? x.name : kind === 'field' ? 'Campo al azar' : 'Balón al azar'}</b><span>${x ? x.text : 'Entre los que tienes'}</span>`; m.append(thumb(x), p); el.replaceChildren(mk(-1, 'back'), m, mk(1, 'next'));
+}
+const dice = () => pic(52, 36, g => { g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText('?', 0, 2); });
+function drawQuick() {
+  const q = Q(); seg($('q-level'), LEVELS.map((l, i) => [i, l.name]), q.level, v => { q.level = v; store(); drawQuick(); });
+  seg($('q-time'), [[60, '1 min'], [90, '1:30'], [120, '2 min']], q.time, v => { q.time = v; store(); drawQuick(); });
+  $('q-extras').setAttribute('aria-pressed', q.extras);
+  cycle($('q-field'), FIELDS, 'field', 'field', x => x ? pic(52, 36, g => g.drawImage(fieldPic(x.id), -32, -18, 64, 36)) : dice());
+  cycle($('q-ball'), BALLS, 'ball', 'ball', x => x ? pic(52, 36, g => drawBall(g, x.id, Math.min(16, x.r * .8), -.3, 1)) : dice());
+  const r = rival(), list = [null, ...CHARS.filter(c => c.id !== save.hero)];
+  $('rivals').replaceChildren(...list.map(c => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', c === r); b.setAttribute('aria-label', c ? c.name : 'Rival al azar'); b.style.setProperty('--c', c ? c.col[0] : '#fff'); if (c) b.append(headPic(c, 'nada', 64)); else b.textContent = '?'; b.onclick = () => { q.rival = c ? c.id : ''; store(); drawQuick(); }; return b; }));
+}
+$('q-extras').onclick = () => { Q().extras = !Q().extras; store(); drawQuick(); };
+const any = l => l[Math.random() * l.length | 0];
+function playQuick(again) {
+  const q = Q(), me = hero(), r = again?.rival || rival() || any(CHARS.filter(c => c !== me)), mine = lookOf(me);
+  play({ me, rival: r, looks: [mine, D.rivalLook(r, mine)], level: q.level, time: q.time, extras: q.extras, field: q.field || any(FIELDS.filter(f => owns('field', f))).id, ball: q.ball || any(BALLS.filter(b => owns('ball', b))).id }, quickEnd);
+}
+$('play').onclick = () => playQuick();
+
+// ---------- jugar, pausa y resultado ----------
+function play(c, end) {
+  const go = () => { closeModal(); for (const s of all('.screen')) s.hidden = true; $('home').hidden = true; home.on = false; startMatch(c, end); full(); };
+  if (!save.seenHelp) help(() => { save.seenHelp = true; store(); go(); }); else go();
+}
+function full() { try { const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} }
+function help(ok) {
+  const m = modal(`<h2>Cómo se juega</h2><div class="how"><p><b>Moverse</b>Con el pulgar izquierdo. Puedes deslizar de una flecha a la otra.</p><p><b>Saltar</b>De cabeza también se marca. Mantén pulsado para saltar más.</p><p><b>Chutar</b>Avanzando sale raso. Parado, bombeado. Hacia atrás, muy alto.</p><p><b>Súper</b>Se carga solo. Cuando el rayo se ilumine, púlsalo.</p></div><button class="main" type="button">Entendido</button>`, false);
+  m.querySelector('.main').onclick = ok;
+}
+function askPause() {
+  if (!running() || !$('modal').hidden) return; setPaused(true);
+  const cup = !!match().cup, m = modal(`<h2>Pausa</h2><button class="main" id="m-go" type="button">Seguir</button><div class="row"><button id="m-snd" type="button">${save.muted ? 'Activar sonido' : 'Quitar sonido'}</button><button id="m-out" type="button">${cup ? 'Rendirse' : 'Salir'}</button></div>${cup ? '<p>Si te rindes, cuenta como derrota por 3 a 0.</p>' : ''}`, false);
+  m.querySelector('#m-go').onclick = () => { closeModal(); setPaused(false); };
+  m.querySelector('#m-snd').onclick = e => { save.muted = !save.muted; store(); volume(); e.target.textContent = save.muted ? 'Activar sonido' : 'Quitar sonido'; };
+  m.querySelector('#m-out').onclick = () => { closeModal(); stopMatch(); store(); if (cup) { finishCup(0, 3); } else show('quick', false); };
+}
+$('pause').onclick = askPause; addEventListener('askpause', askPause);
+
+function tally(m, c) {                 // estadísticas y monedas
+  const [a, b] = m.score, won = m.winner === 0, L = LEVELS[c.level], rows = []; save.games++; save.scored += a; if (!save.used.includes(c.me.id)) save.used.push(c.me.id);
+  if (won) { save.wins++; save.streak++; save.bestStreak = Math.max(save.bestStreak, save.streak); if (!b) save.clean++; save.diff = Math.max(save.diff, a - b); if (c.level === 3) save.legend++; if (!save.beaten.includes(c.rival.id)) save.beaten.push(c.rival.id); } else save.streak = 0;
+  rows.push([won ? 'Victoria' : 'Por jugar', Math.round((won ? 18 : 6) * L.prize * c.time / 60)]); if (a) rows.push([a === 1 ? '1 gol' : a + ' goles', Math.min(a, 12) * 2]); if (won && !b) rows.push(['Sin encajar', 8]);
+  save.coins += rows.reduce((s, r) => s + r[1], 0); store(); return rows;
+}
+const cash = rows => `<p class="cash">${rows.map(r => `<span>${r[0]}: +${r[1]} ${coin}</span>`).join('')}</p>`;
+function score(m, c, a, b) { const f = document.createElement('div'); f.className = 'final'; f.append(headPic(c.me, c.looks[0].extra, 110), `${a} - ${b}`, headPic(c.rival, c.looks[1].extra, 110)); m.querySelector('h2').after(f); }
+function quickEnd(m, c) {
+  const rows = tally(m, c), won = m.winner === 0; if (won) sfx('win'); for (const x of goalsCheck(true)) rows.push(['Logro «' + x.name + '»', x.prize]);
+  const el = modal(`<h2>${won ? any(['¡Ganaste!', '¡Vaya repaso!', '¡Eres un crack!']) : any(['Has perdido', 'Otra vez será', 'Hoy no era el día'])}</h2>${cash(rows)}<button class="main" id="r-go" type="button">Revancha</button><div class="row"><button id="r-set" type="button">Cambiar partido</button>${navigator.share ? '<button id="r-share" type="button">Compartir</button>' : ''}<button id="r-home" type="button">Inicio</button></div>`, false);
+  score(el, c, ...m.score);
+  el.querySelector('#r-go').onclick = () => { stopMatch(); playQuick(c); };
+  el.querySelector('#r-set').onclick = () => { closeModal(); stopMatch(); show('quick', false); };
+  el.querySelector('#r-home').onclick = () => { closeModal(); stopMatch(); goHome(); };
+  const s = el.querySelector('#r-share'); if (s) s.onclick = () => navigator.share({ title: 'Banana Football', text: `${c.me.name} ${m.score[0]} - ${m.score[1]} ${c.rival.name} en Banana Football`, url: location.href.split('#')[0] }).catch(() => {});
+}
+function goHome() { if (history.state?.id) history.back(); else show('home', false); }
+
+// ---------- torneos ----------
+let cupLevel = 1;
+function drawCups() {
+  const B = $('cupBody'), cup = save.cup; $('cupLevel').hidden = !!cup;
+  if (!cup) {
+    $('cupTitle').textContent = 'Torneos'; seg($('cupLevel'), LEVELS.map((l, i) => [i, l.name]), cupLevel, v => { cupLevel = v; drawCups(); });
+    B.replaceChildren(...CUPS.map(c => { const b = document.createElement('button'), n = save.cups[c.id] || 0; b.type = 'button'; b.className = 'trophy'; b.style.setProperty('--c', c.col); b.innerHTML = `${icon('cup')}<b>${c.name}</b><span>${c.text}</span><em>${Math.round(c.prize * (1 + cupLevel * .35))} ${coin}${n ? ` · Ganado ${n === 1 ? '1 vez' : n + ' veces'}` : ''}</em>`; b.onclick = () => { save.cup = newCup(c.id, save.hero, cupLevel); store(); drawCups(); }; return b; })); return;
+  }
+  const info = by(CUPS, cup.id), left = document.createElement('div'); left.className = 'panel left'; $('cupTitle').textContent = info.name + (cup.state === 'on' ? ': ' + roundName(cup).toLowerCase() : ''); B.replaceChildren(left);
+  if (cup.id === 'copa') {
+    const t = document.createElement('div'); t.className = 'tree';
+    ['Cuartos', 'Semifinales', 'Final'].forEach((n, r) => { const col = document.createElement('div'); col.innerHTML = `<h3>${n}</h3>`; for (let i = 0; i < [4, 2, 1][r]; i++) { const m = cup.rounds[r]?.[i], d = document.createElement('div'); d.className = 'tie'; for (const s of [0, 1]) { const p = document.createElement('p'); if (m) { const c = by(CHARS, m[s]); p.append(headPic(c, 'nada', 34), c.name); if (m.length > 2) { p.insertAdjacentHTML('beforeend', `<b>${m[2 + s]}</b>`); if (m[2 + s] < m[3 - s]) p.classList.add('out'); } if (c.id === cup.hero) p.classList.add('me'); } d.append(p); } col.append(d); } t.append(col); });
+    left.append(t);
+  } else if (cup.id === 'liga') {
+    const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Jugador</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>DG</th><th>Pts</th></tr>';
+    table(cup).forEach((r, i) => { const c = by(CHARS, r.id), tr = document.createElement('tr'); if (r.id === cup.hero) tr.className = 'me'; tr.innerHTML = `<td>${i + 1}</td><td></td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td>${r.pts}</td>`; tr.children[1].append(headPic(c, 'nada', 34), c.name); t.append(tr); }); left.append(t);
+  } else {
+    const t = document.createElement('div'); t.className = 'steps'; cup.order.forEach((id, i) => { const c = by(CHARS, id), d = document.createElement('div'), r = cup.results[i]; d.className = r ? (r[2] > r[3] ? 'ok' : '') : i === cup.round ? 'now' : 'no'; d.append(headPic(c, 'nada', 80)); d.insertAdjacentHTML('beforeend', `<span>${r ? r[2] + ' - ' + r[3] : i <= cup.round ? c.name : '?'}</span>`); t.append(d); }); left.append(t);
+  }
+  const n = document.createElement('div'); n.className = 'panel next'; const me = by(CHARS, cup.hero);
+  if (cup.state === 'on') {
+    const c = by(CHARS, rivalOf(cup)), f = by(FIELDS, cup.field); n.innerHTML = `<b>${me.name} contra ${c.name}</b><span>${f.name}, ${LEVELS[levelOf(cup)].name.toLowerCase()}</span>`;
+    const mine = lookOf(me), rl = D.rivalLook(c, mine); n.append(pic(230, 156, g => { for (const [x, ch, l, k] of [[-52, me, mine, false], [52, c, rl, true]]) { g.save(); g.translate(x, 74); g.scale(.95, .95); drawPlayer(g, ch, l, { t: 1, flip: k }); g.restore(); } }));
+    n.lastChild.style.objectFit = 'contain'; n.insertAdjacentHTML('beforeend', '<button class="main" type="button">Jugar</button><button type="button">Abandonar torneo</button>');
+    const [go, out] = n.querySelectorAll('button'); go.onclick = playCup; out.onclick = () => { const m = modal('<h2>¿Abandonar el torneo?</h2><p>Se pierde lo que llevas jugado.</p><div class="row"><button type="button">Abandonar</button><button class="main" type="button">Seguir jugando</button></div>'); const [a, b] = m.querySelectorAll('button'); a.onclick = () => { save.cup = null; store(); closeModal(); drawCups(); }; b.onclick = closeModal; };
+  } else {
+    const won = cup.state === 'won'; n.innerHTML = `<b>${won ? '¡Campeón!' : cup.id === 'liga' ? `Has quedado ${cup.place}.º` : 'Eliminado'}</b>`; n.append(pic(170, 176, g => { g.translate(0, 82); drawPlayer(g, me, lookOf(me), { t: 1.35, dance: won ? 'saltos' : null, sad: !won }); })); n.lastChild.style.objectFit = 'contain';
+    n.insertAdjacentHTML('beforeend', `<span>Premio: ${cup.paid} ${coin}</span><button class="main" type="button">Terminar</button>`); n.querySelector('button').onclick = () => { save.cup = null; store(); drawCups(); };
+  }
+  B.append(n);
+}
+function playCup() {
+  const cup = save.cup, me = by(CHARS, cup.hero), r = by(CHARS, rivalOf(cup)), mine = lookOf(me);
+  play({ me, rival: r, looks: [mine, D.rivalLook(r, mine)], level: levelOf(cup), time: 60, extras: true, field: cup.field, ball: cup.ball }, (m, c) => {
+    const rows = tally(m, c), won = m.winner === 0; if (won) sfx('win'); const s = m.score, el = modal(`<h2>${won ? '¡Ganaste!' : 'Has perdido'}</h2>${cash(rows)}<button class="main" type="button">Continuar</button>`, false); score(el, c, ...s);
+    // Se apunta ya, para que cerrar el juego no permita repetir el partido
+    settle(s[0], s[1]); el.querySelector('.main').onclick = () => { closeModal(); stopMatch(); show('cups', false); goalsCheck(); };
+  });
+  const tag = () => match() ? match().cup = true : setTimeout(tag, 100); tag();
+}
+function settle(a, b) { const cup = save.cup; if (report(cup, a, b) !== 'on') { const full = by(CUPS, cup.id).prize; cup.paid = cupPrize(cup, full); save.coins += cup.paid; if (cup.state === 'won') save.cups[cup.id] = (save.cups[cup.id] || 0) + 1; } store(); }
+function finishCup(a, b) { save.games++; save.streak = 0; settle(a, b); show('cups', false); goalsCheck(); }
+
+// ---------- vestuario ----------
+let tab = 'hero', sub = 'kit', trying = null, T = 0;
+const TABS = [['hero', 'Jugador'], ['kit', 'Equipación'], ['boots', 'Botas'], ['extra', 'Accesorio'], ['dance', 'Festejo'], ['ball', 'Balón'], ['field', 'Campo']];
+const LISTS = { kit: KITS, boots: BOOTS, extra: EXTRAS, dance: DANCES, ball: BALLS, field: FIELDS };
+const worn = k => k === 'ball' ? save.ball : k === 'field' ? save.field : lookOf(hero())[k];
+function wear(k, id) { if (k === 'ball' || k === 'field') { save[k] = id; save.quick[k] = id; store(); } else setLook(hero(), { [k]: id }); }
+const plusText = p => p.map((v, i) => v ? `+${v} ${['vel.', 'salto', 'tiro'][i]}` : '').filter(Boolean).join(', ');
+function thumbFor(k, x) {
+  const L = lookOf(hero());
+  if (k === 'kit') return pic(80, 66, g => shirt(g, { ...L, kit: x.id }, -34, -30, 68, 60));
+  if (k === 'boots') return pic(80, 66, g => { g.scale(2.1, 2.1); g.translate(-6, -2); boot(g, x, 1); });
+  if (k === 'extra') return pic(90, 80, g => { g.translate(0, 8); g.scale(.68, .68); drawHead(g, hero(), x.id, 1); });
+  if (k === 'dance') return pic(90, 80, g => { g.translate(0, 38); g.scale(.45, .45); drawPlayer(g, hero(), L, { t: { giro: .1, avion: .3, voltereta: .3, robot: .2, ola: .3 }[x.id] || .2, dance: x.id }); });
+  if (k === 'ball') return pic(80, 66, g => drawBall(g, x.id, x.r * 1.2, -.3, 1));
+  return pic(130, 68, g => { g.beginPath(); g.roundRect(-60, -32, 120, 64, 6); g.clip(); g.drawImage(fieldPic(x.id), -60, -34, 120, 67); });
+}
+function drawLocker() {
+  wallet(); const c = hero(), L = lookOf(c), G = $('grid');
+  $('tabs').replaceChildren(...TABS.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; sub = 'kit'; trying = null; G.scrollTop = 0; drawLocker(); }; return b; }));
+  $('subs').hidden = tab !== 'kit'; if (tab === 'kit') seg($('subs'), [['kit', 'Diseño'], ['c1', 'Color 1'], ['c2', 'Color 2'], ['c3', 'Pantalón'], ['num', 'Dorsal']], sub, v => { sub = v; trying = null; drawLocker(); });
+  G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick; $('buy').hidden = true;
+  if (tab === 'hero') {
+    G.className = 'hero'; const S = SUPERS[c.sup]; s1.textContent = 'Súper: ' + S.name;
+    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.col[0]); b.setAttribute('aria-pressed', x === c); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { save.hero = x.id; store(); hop(); drawLocker(); }; return b; });
+    const note = document.createElement('div'); note.className = 'tile'; note.style.cssText = 'background:none;border:0;color:#fff;justify-content:center;font-size:14px;text-align:center'; note.textContent = S.text;
+    const tr = document.createElement('div'); tr.className = 'train'; const now = trainOf(c), base = D.totalStats(c, L);
+    STATS.forEach((n, i) => { const full = now[i] >= D.TRAIN_MAX, p = D.trainPrice(now[i]), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${n}</span><em>${full ? 'Al máximo' : `Subir ${p} ${coin}`}</em><i class="bar" style="--a:${base[i] / 14 * 100}%;--v:${(base[i] + now[i] * .6) / 14 * 100}%"></i>`; b.onclick = () => { if (full) return toast('Ya está al máximo'); if (pay(p)) { const t = [...now]; t[i]++; save.train[c.id] = t; store(); hop(); drawLocker(); } }; tr.append(b); });
+    G.replaceChildren(...tiles, note, tr); return;
+  }
+  if (tab === 'kit' && sub[0] === 'c') {
+    G.className = 'colors'; G.replaceChildren(...COLORS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Color ' + x); b.setAttribute('aria-pressed', L[sub] === x); b.onclick = () => { setLook(c, { [sub]: x }); drawLocker(); }; return b; })); return;
+  }
+  if (tab === 'kit' && sub === 'num') {
+    G.className = 'num'; const mk = (d, t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', `Dorsal ${t}`); b.onclick = () => { setLook(c, { num: (L.num + d + 98) % 99 + 1 }); drawLocker(); }; return b; }, n = document.createElement('b'); n.textContent = L.num; G.replaceChildren(mk(-10, '−10'), mk(-1, '−1'), n, mk(1, '+1'), mk(10, '+10')); return;
+  }
+  const k = tab, cur = worn(k); G.className = { field: 'wide', boots: 'boots' }[k] || '';
+  G.replaceChildren(...LISTS[k].map(x => {
+    const b = document.createElement('button'), own = owns(k, x); b.type = 'button'; b.className = 'tile' + (trying === x ? ' see' : ''); b.setAttribute('aria-pressed', cur === x.id && !trying); b.append(thumbFor(k, x));
+    b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>${k === 'boots' && plusText(x.plus) ? `<small>${x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus)}</small>` : ''}${own ? '' : `<em>${coin}${x.price}</em>`}`);
+    b.onclick = () => { if (own) { trying = null; wear(k, x.id); } else trying = x; hop(); drawLocker(); }; return b;
+  }));
+  const x = trying || by(LISTS[k], cur); b1.textContent = x.name; s1.textContent = k === 'boots' ? (x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus) || 'Sin mejoras') : x.text || c.name;
+  if (trying) { const b = $('buy'); b.hidden = false; b.innerHTML = `Comprar por ${trying.price} ${coin}`; }
+}
+$('buy').onclick = () => { const x = trying; if (!x || !pay(x.price)) return; save.owned.push(tab + ':' + x.id); trying = null; wear(tab, x.id); hop(); drawLocker(); goalsCheck(); };
+let hopT = 0; const hop = () => { hopT = T; };
+function drawStage() {
+  const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) };
+  if (trying && L[tab] !== undefined) L[tab] = trying.id;
+  const field = tab === 'field' ? (trying?.id || save.field) : null, ball = tab === 'ball' ? (trying?.id || save.ball) : null;
+  if (field) { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); }
+  else { g.fillStyle = c.col[0]; g.globalAlpha = .55; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.fillStyle = '#ffffff30'; for (let i = -1; i < 7; i++) { g.beginPath(); g.moveTo(i * 50 + 12, 0); g.lineTo(i * 50 + 34, 0); g.lineTo(i * 50 - 46, h); g.lineTo(i * 50 - 68, h); g.fill(); } }
+  const room = trying ? 62 : 14, big = Math.min((h - 54 - room) / 138, w / 96), zoom = field ? .62 : ball ? .8 : 1, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
+  g.save(); g.translate(w / 2 - (ball ? 24 : 0), h - room - 4); g.scale(big * zoom, big * zoom); g.fillStyle = INK; g.globalAlpha = .28; g.beginPath(); g.ellipse(0, 1, 30, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.translate(0, -up); drawPlayer(g, c, L, { t: T, dance: tab === 'dance' ? (trying?.id || L.dance) : null, kick: tab === 'boots' && T % 2.2 < .3 ? (T % 2.2) / .3 : 0 }); g.restore();
+  if (ball) { const B = by(BALLS, ball), q = (T * 1.1) % 1; g.save(); g.translate(w / 2 + 48, h - room - B.r * big - Math.sin(q * Math.PI) * 90 * big * B.bounce); g.scale(big, big); drawBall(g, ball, B.r, T * 2, T); g.restore(); }
+}
+function drawVs() {
+  const f = fit($('vs')); if (!f) return; const [g, w, h] = f, me = hero(), r = rival(), mine = lookOf(me), k = Math.min(h / 164, w / 230);
+  for (const [x, c, L, fl] of [[w * .27, me, mine, false], [w * .73, r, r && D.rivalLook(r, mine), true]]) {
+    g.fillStyle = INK; g.globalAlpha = .25; g.beginPath(); g.ellipse(x, h - 24, 34 * k, 6 * k, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+    if (c) { g.save(); g.translate(x, h - 25); g.scale(k, k); drawPlayer(g, c, L, { t: T + (fl ? 1 : 0), flip: fl }); g.restore(); } else text(g, '?', x, h * .5, 90 * k, '#fff');
+    text(g, c ? c.name : 'Al azar', x, h - 10, 18, '#fff');
+  }
+  text(g, 'VS', w / 2, h * .45, 34 * k, '#ffd23f');
+}
+function text(g, t, x, y, s, c) { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = s * .26; g.strokeStyle = INK; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); }
+let lastT = 0; (function loop(now = 0) { requestAnimationFrame(loop); T += Math.min(.05, (now - lastT) / 1000); lastT = now; if (running()) return; if (here === 'locker') drawStage(); if (here === 'quick') drawVs(); })();
+
+// ---------- logros ----------
+function goalsCheck(quiet) { const got = []; for (const x of GOALS) if (!save.goals.includes(x.id) && x.v(save) >= x.goal) { save.goals.push(x.id); save.coins += x.prize; got.push(x); if (!quiet) toast(`Logro: ${x.name}, +${x.prize} monedas`); } store(); wallet(); return got; }
+function drawGoals() {
+  $('stats').textContent = `${save.games} partidos, ${save.wins} ganados, ${save.scored} goles`;
+  $('goalList').innerHTML = GOALS.map(x => { const ok = save.goals.includes(x.id); return `<li class="${ok ? 'ok' : ''}"><b>${x.name}</b><em>${ok ? 'Conseguido' : `${x.prize} ${coin}`}</em><span>${x.text}</span><u>${ok ? '' : Math.min(x.v(save), x.goal) + '/' + x.goal}</u></li>`; }).join('');
+}
+// ---------- ajustes ----------
+function drawSettings() { for (const k of ['music', 'sfx', 'pads']) $('set-' + k).value = save[k]; for (const b of all('[data-set]')) b.setAttribute('aria-pressed', !!save[b.dataset.set]); $('app').querySelector('[data-set=vibrate]').hidden = !navigator.vibrate; }
+for (const k of ['music', 'sfx', 'pads']) {
+  const el = $('set-' + k); el.oninput = () => { save[k] = +el.value; save.muted = false; store(); volume(); if (k === 'pads') resize(); }; el.onchange = () => sfx('tap');
+  // Con el juego girado, el navegador mide mal el arrastre: se calcula a mano
+  const drag = e => { if (!app.classList.contains('turn')) return; e.preventDefault(); const r = el.getBoundingClientRect(), q = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); el.value = +el.min + q * (el.max - el.min); el.oninput(); };
+  el.addEventListener('pointerdown', e => { if (app.classList.contains('turn')) { el.setPointerCapture(e.pointerId); drag(e); } }); el.addEventListener('pointermove', e => { if (e.buttons) drag(e); });
+}
+for (const b of all('[data-set]')) b.onclick = () => { save[b.dataset.set] = !save[b.dataset.set]; store(); drawSettings(); };
+$('again').onclick = () => help(closeModal);
+$('wipe').onclick = () => { const m = modal('<h2>¿Borrar tu progreso?</h2><p>Pierdes las monedas, las compras, los logros y el torneo. No se puede deshacer.</p><div class="row"><button type="button">Borrar</button><button class="main" type="button">Cancelar</button></div>'); const [a, b] = m.querySelectorAll('button'); a.onclick = () => { D.wipe(); location.reload(); }; b.onclick = closeModal; };
+
+// ---------- arrancar ----------
+addEventListener('relayout', () => { if (here === 'quick' && !running()) drawQuick(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+history.replaceState({}, '');
+resize(); loadHeads(CHARS, () => show('home', false));
