@@ -203,13 +203,12 @@ function ambient(id) {
 const blow = [];
 
 // ---------- inicio: cartel con tu cabezón ----------
-export const home = { on: false, dance: 0 };
+export const home = { on: false };
 function drawHome() {
   const c = by(CHARS, save.hero), w = view.w, h = view.h, cut = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * b, h); g.fill(); };
   g.setTransform(view.k, 0, 0, view.k, 0, 0); g.fillStyle = save.picked ? c.bg : '#d1de2f'; g.fillRect(0, 0, w, h);
   cut(.36, .24, '#ffffff24'); cut(.56, .44, '#231c4233');
-  const z = Math.min(h / 128, w * .46 / 100); g.save(); g.translate(w * .275, h - 81 * z); g.scale(z, z); if (save.picked) drawBust(g, c, lookOf(c), clock, Math.max(0, home.dance - clock)); else { drawSilhouette(g, by(CHARS, 'pini'), lookOf(by(CHARS, 'pini')), '#231c42'); g.font = font(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d1de2f'; g.fillText('?', 0, 2); } g.restore();
+  const z = Math.min(h / 128, w * .46 / 100); g.save(); g.translate(w * .275, h - 81 * z); g.scale(z, z); if (save.picked) drawBust(g, c, lookOf(c), clock); else { drawSilhouette(g, by(CHARS, 'pini'), lookOf(by(CHARS, 'pini')), '#231c42'); g.font = font(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d1de2f'; g.fillText('?', 0, 2); } g.restore();
   cut(.565, .505, '#231c42'); cut(.9, .84, '#2b2350');
 }
-export const cheer = () => { home.dance = clock + 2.4; };
 requestAnimationFrame(frame);

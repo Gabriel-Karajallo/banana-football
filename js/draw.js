@@ -182,7 +182,6 @@ export function drawPlayer(g, c, L, pose = {}) {
   let up = 0, rot = 0, sx = 1, arms = 0, la = 0, lb = 0, tilt = 0;
   const sp = Math.abs(pose.vx || 0), ph = (pose.run || 0) / 25;
   if (sp > 20 && !air) { la = Math.sin(ph) * .8; lb = -la; up = Math.abs(Math.cos(ph)) * 2; tilt = Math.sign(pose.vx) * .07; }
-  else if (!air) up = Math.sin(t * 2.6) * .5 + .5;
   if (air) { la = .5; lb = -.55; arms = -.7; }
   if (kick) { la = -1.55 * Math.sin(kick * Math.PI); lb = .18; tilt = -.12; }
   if (D === 'saltos') { up = Math.abs(Math.sin(t * 6)) * 22; arms = -2.3; la = .25; lb = -.25; }
@@ -223,14 +222,14 @@ export function drawSilhouette(g, c, L, col) {
   if (!ghost) { ghost = canvas(480, 700); const q = ghost.getContext('2d'); q.scale(4, 4); q.translate(60, 55); drawBust(q, c, L, 0); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, 480, 700); }
   g.drawImage(ghost, -60, -55, 120, 175);
 }
-export function drawBust(g, c, L, t = 0, cheer = 0) {
-  const skD = mix(c.skin, '#a8402f', .42), y = Math.sin(t * 1.8) * .5; g.save(); g.lineJoin = g.lineCap = 'round';
+export function drawBust(g, c, L, t = 0) {
+  const skD = mix(c.skin, '#a8402f', .42); g.save(); g.lineJoin = g.lineCap = 'round';
   svg(g, 'M-12 36L12 36L12 60L-12 60Z', c.skin); svg(g, 'M-12 40Q0 52 12 44L12 60L4 60Q-2 54 -12 47Z', skD); svg(g, 'M7 40L12 38L12 60L8 60Z', TEAL); svg(g, 'M-12 36L-12 60M12 36L12 60', null, .9);
   const body = 'M-15 51L-32 58Q-38 61 -41 70L-52 112L52 112L41 70Q38 61 32 58L15 51Q10 60 0 60Q-10 60 -15 51Z', S = sleeve(L), left = L.kit === 'mangas' ? L.c2 : L.c1;
   g.save(); g.clip(path(body)); pattern(g, L, -34, 50, 68, 62); svg(g, 'M-20 50L-34 72L-26 112L-60 112L-60 50Z', left); svg(g, 'M20 50L34 72L26 112L60 112L60 50Z', S); svg(g, 'M26 50L44 66L54 112L43 112Q42 76 22 58Z', '#3b256680'); svg(g, 'M12 60L28 57L34 72L28 112L10 112L20 84Z', '#4b2f6e40'); svg(g, 'M-24 112L-20 84L-15 112ZM15 112L21 88L24 112Z', '#23141f38'); svg(g, 'M-33 62L-38 72L-44 92L-41 74Z', '#ffffff40'); g.restore();
   svg(g, 'M-34 72L-28 112M34 72L28 112', null, .9); svg(g, body, null, 1.1); const N = mix(L.c2, INK, .08);
   svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 5.4); svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 3.6, N); svg(g, 'M4 62Q11 60 15 51', null, 3.6, mix(N, '#3b2060', .35));
-  g.translate(0, y - Math.abs(Math.sin(cheer * 9)) * (cheer ? 5 : 0)); if (cheer) g.rotate(Math.sin(cheer * 9) * .07); drawHead(g, c, L.extra, t); g.restore();
+  drawHead(g, c, L.extra, t); g.restore();
 }
 
 // ---------- balones (centrados en 0,0) ----------

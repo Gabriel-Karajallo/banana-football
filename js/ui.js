@@ -1,7 +1,7 @@
 // ---------- menús ----------
 import * as D from './data.js';
 import { save, store, by, owns, lookOf, setLook, CHARS, KITS, BOOTS, EXTRAS, DANCES, BALLS, FIELDS, COLORS, SUPERS, LEVELS, CUPS, GOALS, STATS, trainOf } from './data.js';
-import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home, cheer } from './game.js';
+import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home } from './game.js';
 import { loadHeads, drawHead, drawPlayer, drawSilhouette, drawBall, shirt, boot, paintField, drawCrowd, canvas, INK } from './draw.js';
 import { newCup, rivalOf, levelOf, roundName, report, table, cupPrize } from './cup.js';
 import { sfx, volume } from './audio.js';
@@ -44,7 +44,7 @@ const day = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-'
 function drawHomeUI() { wallet(); const first = !save.picked; $('home').classList.toggle('first', first); $('choose').hidden = !first; for (const e of all('#home .big:not(#choose), #me')) e.hidden = first; $('me').firstElementChild.textContent = hero().name; $('gift').hidden = first || save.gift.day === day(); $('cupNote').textContent = save.cup ? 'Tienes uno a medias' : ''; }
 $('gift').onclick = () => {
   if (save.gift.day === day()) return; const y = new Date(); y.setDate(y.getDate() - 1);
-  save.gift.streak = save.gift.day === day(y) ? save.gift.streak + 1 : 1; save.gift.day = day(); const n = D.GIFTS[Math.min(save.gift.streak, 7) - 1]; save.coins += n; store(); sfx('buy'); cheer(); drawHomeUI(); toast(`Regalo del día: ${n} monedas`);
+  save.gift.streak = save.gift.day === day(y) ? save.gift.streak + 1 : 1; save.gift.day = day(); const n = D.GIFTS[Math.min(save.gift.streak, 7) - 1]; save.coins += n; store(); sfx('buy'); drawHomeUI(); toast(`Regalo del día: ${n} monedas`);
 };
 
 // ---------- partido rápido ----------
@@ -202,7 +202,7 @@ function drawLocker() {
   const x = trying || by(LISTS[k], cur); b1.textContent = x.name; s1.textContent = k === 'boots' ? (x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus) || 'Sin mejoras') : x.text || c.name;
   if (trying) { const b = $('buy'); b.hidden = false; b.innerHTML = `Comprar por ${trying.price} ${coin}`; }
 }
-$('buy').onclick = () => { if (!save.picked) { if (!choice) return; save.picked = true; save.hero = choice.id; store(); sfx('win'); cheer(); return goHome(); } const x = trying; if (!x || !pay(x.price)) return; save.owned.push(tab + ':' + x.id); trying = null; wear(tab, x.id); hop(); drawLocker(); goalsCheck(); };
+$('buy').onclick = () => { if (!save.picked) { if (!choice) return; save.picked = true; save.hero = choice.id; store(); sfx('win'); return goHome(); } const x = trying; if (!x || !pay(x.price)) return; save.owned.push(tab + ':' + x.id); trying = null; wear(tab, x.id); hop(); drawLocker(); goalsCheck(); };
 let hopT = 0; const hop = () => { hopT = T; };
 function drawStage() {
   const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) }, blank = !save.picked && !choice;
