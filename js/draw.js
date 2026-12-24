@@ -6,7 +6,10 @@ import { GOAL_W, W } from './sim.js';
 export const INK = '#23141f', LIME = '#d1de2f';
 const VIOLET = '#4b3f86', TEAL = '#3f9aa3', CREAM = '#f6efdf';
 const TAU = Math.PI * 2;
-export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+// Si el móvil se queda sin memoria gráfica, borra las imágenes preparadas: al recuperarse se rehacen todas
+let redo = 0;
+export function watch(c) { c.addEventListener('contextrestored', () => { clearTimeout(redo); redo = setTimeout(() => { stamps.clear(); ghost = dancers = crowd = small = null; for (const [k, h] of heads) heads.set(k, prepare(h.im)); dispatchEvent(new Event('repaint')); }, 120); }); return c; }
+export const canvas = (w, h) => { const c = watch(document.createElement('canvas')); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 const mixes = new Map(), paths = new Map();     // se repiten en cada fotograma: se calculan una vez
 const path = d => { let p = paths.get(d); if (!p) { if (paths.size > 900) paths.clear(); paths.set(d, p = new Path2D(d)); } return p; };
 const mix = (a, b, t) => { const k = a + b + t; let v = mixes.get(k); if (!v) { if (mixes.size > 900) mixes.clear(); mixes.set(k, v = blend(a, b, t)); } return v; };
@@ -31,22 +34,22 @@ const heads = new Map();
 export function loadHeads(chars, done) {
   let left = 1; const end = () => { if (!--left) done(); };
   for (const c of chars) {
-    if (!c.src) { heads.set(c.id, prepare(portrait(c))); continue; }
+    if (!c.src) { heads.set(c.id, prepare(() => portrait(c))); continue; }
     left++;
     // Con mala cobertura una cara puede fallar: se reintenta antes de usar el dibujo de repuesto
     const load = n => { const im = new Image(); im.onload = () => { heads.set(c.id, prepare(im)); end(); };
-      im.onerror = () => { if (n < 6) return setTimeout(load, 250 * n, n + 1); heads.set(c.id, prepare(portrait({ ...c, toon: { hair: '#3a2416', style: 'corto' } }))); end(); };
+      im.onerror = () => { if (n < 6) return setTimeout(load, 250 * n, n + 1); heads.set(c.id, prepare(() => portrait({ ...c, toon: { hair: '#3a2416', style: 'corto' } }))); end(); };
       im.src = c.src; };
     load(1);
   }
   end();
 }
 // Se guarda en tres tamaños para que se vea nítida tanto en el menú como en el partido
-function prepare(im) {
-  const mips = []; let src = im;
+function prepare(from) {
+  const im = typeof from === 'function' ? from() : from, mips = []; let src = im;
   for (const H of [560, 280, 140]) { const c = canvas(im.width * H / im.height, H), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); mips.push(c); src = c; }
   const s = Math.min(94 / im.height, 84 / im.width);
-  return { mips, sizes: new Map(), w: im.width * s, h: im.height * s, hw: im.width * s / 2, hh: im.height * s / 2 };
+  return { im: from, mips, sizes: new Map(), w: im.width * s, h: im.height * s, hw: im.width * s / 2, hh: im.height * s / 2 };
 }
 // Retrato provisional, con la misma luz que las ilustraciones, para quien aún no tiene la suya
 function portrait(c) {

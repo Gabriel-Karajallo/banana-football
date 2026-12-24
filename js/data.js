@@ -35,6 +35,8 @@ export const KITS = [
   // fix: colores propios, que no se pueden cambiar
   { id: 'banana', name: 'Banana', price: 200, fix: { c1: '#f7cf3d', c2: '#5a3420', c3: '#5a3420' } },
 ];
+// Música de los menús: ruta del archivo (por ejemplo 'musica/menu.mp3'). Vacío, no suena nada y se oculta su control en Ajustes.
+export const MENU_MUSIC = '';
 export const COLORS = ['#f6efdf', '#a9a3b4', '#23141f', '#e64626', '#8f1f3a', '#ee7b32', '#eda32c', '#f2d33c', '#d1de2f', '#4c8f3c', '#2a8a8c', '#6bb8d8', '#3a4fa8', '#1d2650', '#6b4fa8', '#e07a9c'];
 
 // plus: lo que suman a [velocidad, salto, tiro]
