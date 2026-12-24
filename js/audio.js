@@ -9,14 +9,28 @@ function make() {
   limit = ac.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 10; limit.attack.value = .002; limit.connect(ac.destination);
   [musicBus, sfxBus, crowdBus, airBus] = [0, 0, 0, 0].map(() => { const g = ac.createGain(); g.gain.value = 0; g.connect(limit); return g; });
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // murmullo de la grada
-  const n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = noise; n.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .5; n.connect(f).connect(crowdBus); n.start();
-  out = sfxBus; airNodes = null; setAir(airId); loadMusic(ac); volume();
+  // grada: la grabación de estadio; mientras carga, o si falla, un murmullo sintético
+  crowdFade = ac.createGain(); crowdFade.connect(crowdBus); const low = ac.createGain(); low.gain.value = .15; low.connect(crowdFade);
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = noise; n.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .5; n.connect(f).connect(low); n.start();
+  const a = ac; crowdSound(a).then(b => { if (a !== ac) return; const s = a.createBufferSource(); s.buffer = b; s.loop = true; s.connect(crowdFade); s.start(0, Math.random() * b.duration); low.gain.setTargetAtTime(0, a.currentTime, .4); recorded = true; }).catch(() => {});
+  out = sfxBus; airNodes = null; setAir(airId); if (el) { el.pause(); el = null; } src = null; volume();
 }
+let crowdFade = null, crowdBuf = null, recorded = false;
+async function crowdSound(a) {
+  if (crowdBuf) return crowdBuf; const r = await fetch('sonidos/estadio.mp3'); if (!r.ok) throw r.status; const b = await a.decodeAudioData(await r.arrayBuffer());
+  // El final se funde con el principio para que no se note la vuelta
+  const x = b.getChannelData(0), f = Math.round(b.sampleRate * 2.5), n = b.length - f, o = a.createBuffer(1, n, b.sampleRate), y = o.getChannelData(0); y.set(x.subarray(0, n));
+  for (let i = 0; i < f; i++) { const q = i / f * Math.PI / 2; y[i] = x[i] * Math.sin(q) + x[n + i] * Math.cos(q); }
+  return crowdBuf = o;
+}
+// La grada sube de golpe con un gol y vuelve poco a poco
+export function cheer(k) { if (!ac) return; const t = ac.currentTime, g = crowdFade.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, .08); g.setTargetAtTime(1, t + 2.4, .9); }
+export const crowdState = () => ({ recorded, level: crowdLevel, gain: crowdBus?.gain.value, fade: crowdFade?.gain.value, length: crowdBuf?.duration });
 function unlock() {
   try {
     if (stale) { stale = false; ac.close().catch(() => {}); ac = null; }
     if (!ac) make();
+    playMusic();
     if (ac.state === 'running') return;
     ac.resume().catch(() => {});
     // iOS puede dejar el audio atascado tras una llamada: si el reloj no avanza, se rehace.
@@ -25,22 +39,49 @@ function unlock() {
   } catch (e) {}
 }
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); playMusic(); });
 
 let crowdLevel = 0;
 export function volume() {
-  if (!ac) return; const t = ac.currentTime, on = save.muted ? 0 : 1;
+  if (!ac) return; playMusic(); const t = ac.currentTime, on = save.muted ? 0 : 1;
   musicBus.gain.setTargetAtTime(inMenu ? on * save.music / 100 * .6 : 0, t, .25);
   sfxBus.gain.setTargetAtTime(on * save.sfx / 100, t, .02);
   crowdBus.gain.setTargetAtTime(on * save.sfx / 100 * crowdLevel, t, .3);
   airBus.gain.setTargetAtTime(on * save.sfx / 100 * airLevel, t, .3);
 }
-// La música solo suena en los menús. Su archivo se pone en MENU_MUSIC, en data.js.
-export function menuMusic(v) { inMenu = v; volume(); }
-function loadMusic(a) {
-  if (!MENU_MUSIC) return;
-  fetch(MENU_MUSIC).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => a.decodeAudioData(b)).then(b => { if (a !== ac) return; const n = a.createBufferSource(); n.buffer = b; n.loop = true; n.connect(musicBus); n.start(); }).catch(() => {});
+// La música solo suena en los menús: la canción que cada uno elija de su móvil o, si no hay, la de MENU_MUSIC (data.js).
+// La canción propia se guarda en el móvil (IndexedDB) y no sale de él.
+let url = '', el = null;
+const box = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('banana-football-musica', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs'); r.onerror = () => no(r.error); r.onsuccess = () => { const db = r.result, t = db.transaction('songs', mode), q = fn(t.objectStore('songs')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+export function menuMusic(v) { inMenu = v; volume(); playMusic(); }
+// La de serie se reproduce desde memoria para que al repetirse no haya ni un hueco. from: por dónde iba
+let tune = null, src = null, from = 0, since = 0, loading = null;
+function stopTune() { if (!src) return; from = (from + ac.currentTime - since) % tune.duration; try { src.stop(); } catch (e) {} src = null; }
+function setSong(b) { if (el) { el.pause(); el = null; } stopTune(); if (url) URL.revokeObjectURL(url); url = b ? URL.createObjectURL(b) : ''; playMusic(); }
+async function findSong() {
+  let b = null; if (save.song) try { const s = await box('readonly', o => o.get('menu')); if (s) b = new Blob([s.data], { type: s.type }); } catch (e) {}
+  ready = true; setSong(b);
 }
+let stopT = 0, ready = false;
+function playMusic() {
+  clearTimeout(stopT); if (!ac || !ready) return; const want = inMenu && !save.muted && save.music > 0 && !document.hidden;
+  if (!want) { stopT = setTimeout(() => { el?.pause(); stopTune(); }, document.hidden ? 0 : 900); return; }
+  if (url) {
+    if (!el) { el = new Audio(url); el.loop = true; ac.createMediaElementSource(el).connect(musicBus); }
+    if (el.paused) el.play().catch(() => {});        // si el móvil aún no deja sonar, se reintenta en el siguiente toque
+  } else if (tune) { if (!src) { src = ac.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(musicBus); since = ac.currentTime; src.start(0, from); } }
+  else if (MENU_MUSIC && !loading) loading = fetch(MENU_MUSIC).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tune = b; playMusic(); }).catch(() => {}).finally(() => { loading = null; });
+}
+// Guarda una canción del móvil. Falla si el archivo no se puede reproducir
+export async function chooseSong(file) {
+  const test = URL.createObjectURL(file);
+  try { await new Promise((ok, no) => { const a = new Audio(); a.onloadedmetadata = ok; a.onerror = no; setTimeout(no, 8000); a.preload = 'metadata'; a.src = test; }); } finally { URL.revokeObjectURL(test); }
+  const data = await file.arrayBuffer(); await box('readwrite', o => o.put({ data, type: file.type }, 'menu'));
+  save.song = file.name.replace(/\.[^.]+$/, ''); setSong(new Blob([data], { type: file.type }));
+}
+export async function dropSong() { save.song = ''; await box('readwrite', o => o.delete('menu')).catch(() => {}); await findSong(); }
+export const songState = () => src ? { tune: true, paused: false, time: (from + ac.currentTime - since) % tune.duration, length: tune.duration } : el && { paused: el.paused, time: el.currentTime, length: el.duration };
+findSong();
 export function setCrowd(v) { crowdLevel = v; volume(); }
 // Ambiente continuo de cada campo: olas, viento, chicharras... [filtro, frecuencia, volumen, vaivenes por segundo, profundidad]
 const AIR = { barrio: ['lowpass', 380, .05, .1, .5], playa: ['lowpass', 620, .34, .13, .9], nieve: ['bandpass', 520, .3, .17, .8], azotea: ['bandpass', 430, .2, .21, .7], desierto: ['bandpass', 760, .1, .3, .4], volcan: ['bandpass', 5200, .11, 13, .75], luna: ['lowpass', 170, .5, .08, .4], banana: ['lowpass', 240, .3, .5, .4] };

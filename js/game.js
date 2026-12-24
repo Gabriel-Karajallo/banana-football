@@ -2,7 +2,7 @@
 import { save, store, by, FIELDS, BALLS, SUPERS, totalStats, trainOf, CHARS, lookOf } from './data.js';
 import { createMatch, step, W, SURPRISES } from './sim.js';
 import { paintField, drawLive, drawGoal, drawPlayer, drawBust, drawSilhouette, drawBall, star, fieldLook, watch, INK } from './draw.js';
-import { sfx, menuMusic, setCrowd, setAir } from './audio.js';
+import { sfx, menuMusic, setCrowd, cheer, setAir } from './audio.js';
 import { lively, bump, PARTY } from './fx.js';
 const $ = id => document.getElementById(id), TAU = Math.PI * 2;
 export const app = $('app');
@@ -63,12 +63,12 @@ export function startMatch(c, end) {
   $('n0').style.setProperty('--c', c.looks[0].c1); $('n1').style.setProperty('--c', c.looks[1].c1);
   padOf.sup.style.setProperty('--c', SUPERS[c.me.sup].col); $('supName').textContent = SUPERS[c.me.sup].name;
   $('hud').hidden = $('pads').hidden = false; $('banner').hidden = true; app.dataset.play = '1';
-  menuMusic(false); setAir(F.id); setCrowd(LOUD.includes(F.id) ? .13 : .05); hud(true);
+  menuMusic(false); setAir(F.id); setCrowd(LOUD.includes(F.id) ? .6 : .38); hud(true);
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => {});
 }
 let lock = null;
 export function stopMatch() { M = null; $('hud').hidden = $('pads').hidden = true; $('banner').hidden = true; delete app.dataset.play; menuMusic(true); setAir(null); setCrowd(0); cv.style.transform = scale = ''; release(); if (lock) { lock.release().catch(() => {}); lock = null; } }
-export function setPaused(v) { paused = v; release(); setAir(cfg.field, v ? .15 : 1); setCrowd(v ? .02 : LOUD.includes(cfg.field) ? .13 : .05); }
+export function setPaused(v) { paused = v; release(); setAir(cfg.field, v ? .15 : 1); setCrowd(v ? .08 : LOUD.includes(cfg.field) ? .6 : .38); }
 
 let hudKey = '';
 function hud(force) {
@@ -124,7 +124,7 @@ function handle(e) {
   else if (e.type === 'drop') { banner('Balón nuevo', 'small', 800); sfx('drop'); }
   else if (e.type === 'golden') { banner('¡Gol de oro!', 'gold', 1800); sfx('golden'); flash = .6; flashCol = '#f2c53c'; rain = .8; }
   else if (e.type === 'goal') {
-    const mine = e.who === 0, side = mine ? 1 : 0; sfx('net', 0, x); sfx(mine ? 'goal' : 'lost'); slow = .55; shake = .9; joy = 2.6; buzz(mine ? [40, 40, 90] : 60); net[side] = 1.2;
+    const mine = e.who === 0, side = mine ? 1 : 0; sfx('net', 0, x); sfx(mine ? 'goal' : 'lost'); cheer(mine ? 2 : 1.3); slow = .55; shake = .9; joy = 2.6; buzz(mine ? [40, 40, 90] : 60); net[side] = 1.2;
     banner(e.own ? '¡En propia!' : mine ? '¡GOOOL!' : 'Gol de ' + cfg.rival.name, mine ? 'goal' : 'bad', 1900);
     const L = cfg.looks[e.who]; burst(x, e.y, 44, [L.c1, L.c2, '#d1de2f', '#fff'], 560, { up: 220, life: 1.7, r: 6, s: 2, g: 420 }); burst(x, e.y, 14, ['#fff', L.c1], 520, { r: 11, s: 3, life: .45 });
     for (const [r, c, l] of [[90, '#fff', .3], [170, L.c1, .45], [260, '#d1de2f', .6]]) ring(x, e.y, r, c, 13, l); flash = .7; flashCol = mine ? '#fff' : '#e64626'; punch(x, e.y, mine ? 1.8 : 1, .08);

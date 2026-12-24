@@ -4,7 +4,7 @@ import { save, store, by, owns, lookOf, setLook, CHARS, KITS, BOOTS, EXTRAS, DAN
 import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home } from './game.js';
 import { loadHeads, drawHead, drawPlayer, drawSilhouette, drawBall, shirt, boot, paintField, drawLive, canvas, INK } from './draw.js';
 import { newCup, rivalOf, levelOf, roundName, report, table, cupPrize } from './cup.js';
-import { sfx, volume } from './audio.js';
+import { sfx, volume, chooseSong, dropSong } from './audio.js';
 import * as FX from './fx.js';
 const $ = id => document.getElementById(id), all = q => app.querySelectorAll(q);
 const hero = () => by(CHARS, save.hero), coin = '<i class="coin"></i>';
@@ -261,7 +261,7 @@ function drawGoals() {
   $('goalList').innerHTML = GOALS.map(x => { const ok = save.goals.includes(x.id); return `<li class="${ok ? 'ok' : ''}"><b>${x.name}</b><em>${ok ? 'Conseguido' : `${x.prize} ${coin}`}</em><span>${x.text}</span><u>${ok ? '' : Math.min(x.v(save), x.goal) + '/' + x.goal}</u></li>`; }).join('');
 }
 // ---------- ajustes ----------
-function drawSettings() { for (const k of ['music', 'sfx', 'pads']) $('set-' + k).value = save[k]; for (const b of all('[data-set]')) b.setAttribute('aria-pressed', !!save[b.dataset.set]); $('app').querySelector('[data-set=vibrate]').hidden = !navigator.vibrate; }
+function drawSettings() { drawSong(); for (const k of ['music', 'sfx', 'pads']) $('set-' + k).value = save[k]; for (const b of all('[data-set]')) b.setAttribute('aria-pressed', !!save[b.dataset.set]); $('app').querySelector('[data-set=vibrate]').hidden = !navigator.vibrate; }
 for (const k of ['music', 'sfx', 'pads']) {
   const el = $('set-' + k); el.oninput = () => { if (save[k] !== +el.value) sfx('slide', +el.value); save[k] = +el.value; save.muted = false; store(); volume(); if (k === 'pads') resize(); }; el.onchange = () => sfx('tap');
   // Con el juego girado, el navegador mide mal el arrastre: se calcula a mano
@@ -270,8 +270,15 @@ for (const k of ['music', 'sfx', 'pads']) {
 }
 for (const b of all('[data-set]')) b.onclick = () => { save[b.dataset.set] = !save[b.dataset.set]; say(save[b.dataset.set] ? 'on' : 'off'); store(); drawSettings(); };
 $('again').onclick = () => help(() => { say('close'); closeModal(); });
-$('set-music').parentElement.hidden = !D.MENU_MUSIC;
-$('wipe').onclick = () => { const m = modal('<h2>¿Borrar tu progreso?</h2><p>Pierdes las monedas, las compras, los logros y el torneo. No se puede deshacer.</p><div class="row"><button type="button">Borrar</button><button class="main" type="button">Cancelar</button></div>'); const [a, b] = m.querySelectorAll('button'); a.onclick = () => { D.wipe(); location.reload(); }; b.onclick = () => { say('close'); closeModal(); }; };
+// Canción del menú: un archivo del propio móvil
+function drawSong() { $('set-music').parentElement.hidden = !save.song && !D.MENU_MUSIC; $('song').lastElementChild.textContent = save.song || D.MENU_NAME + '. Toca para poner la tuya'; $('song-x').hidden = !save.song; }
+$('song').onclick = () => $('song-file').click();
+$('song-file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 40e6) { sfx('no'); return toast('Ese archivo es demasiado grande'); }
+  try { await chooseSong(f); if (!save.music) save.music = 60; save.muted = false; store(); volume(); sfx('goalmark'); toast('Canción del menú cambiada'); } catch (x) { sfx('no'); toast('No se puede usar ese archivo'); } drawSettings();
+};
+$('song-x').onclick = async () => { say('off'); await dropSong(); store(); drawSettings(); };
+$('wipe').onclick = () => { const m = modal('<h2>¿Borrar tu progreso?</h2><p>Pierdes las monedas, las compras, los logros y el torneo. No se puede deshacer.</p><div class="row"><button type="button">Borrar</button><button class="main" type="button">Cancelar</button></div>'); const [a, b] = m.querySelectorAll('button'); a.onclick = async () => { await dropSong(); D.wipe(); location.reload(); }; b.onclick = () => { say('close'); closeModal(); }; };
 
 // ---------- arrancar ----------
 addEventListener('repaint', () => { for (const k in thumbs) delete thumbs[k]; if (!running()) DRAW[here](); });

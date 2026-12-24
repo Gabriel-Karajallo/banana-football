@@ -36,7 +36,7 @@ export const KITS = [
   { id: 'banana', name: 'Banana', price: 200, fix: { c1: '#f7cf3d', c2: '#5a3420', c3: '#5a3420' } },
 ];
 // Música de los menús: ruta del archivo (por ejemplo 'musica/menu.mp3'). Vacío, no suena nada y se oculta su control en Ajustes.
-export const MENU_MUSIC = '';
+export const MENU_MUSIC = 'musica/funked-up.mp3', MENU_NAME = 'Funked Up, de Joth';
 export const COLORS = ['#f6efdf', '#a9a3b4', '#23141f', '#e64626', '#8f1f3a', '#ee7b32', '#eda32c', '#f2d33c', '#d1de2f', '#4c8f3c', '#2a8a8c', '#6bb8d8', '#3a4fa8', '#1d2650', '#6b4fa8', '#e07a9c'];
 
 // plus: lo que suman a [velocidad, salto, tiro]
@@ -128,7 +128,7 @@ const KEY = 'banana-football-save';
 const fresh = () => ({
   picked: false, hero: 'gabi', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
   quick: { rival: '', level: 1, time: 60, extras: true, field: '', ball: '' },
-  music: 60, sfx: 80, muted: false, vibrate: true, fx: true, pads: 100, seenHelp: false,
+  song: '', music: 60, sfx: 80, muted: false, vibrate: true, fx: true, pads: 100, seenHelp: false,
   games: 0, wins: 0, scored: 0, clean: 0, diff: 0, streak: 0, bestStreak: 0, supers: 0, legend: 0,
   cups: {}, used: [], beaten: [], goals: [], cup: null, gift: { day: '', streak: 0 },
 });

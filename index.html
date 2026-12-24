@@ -71,10 +71,11 @@
 <section id="goals" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Logros</h2><span id="stats"></span></header><ul id="goalList"></ul></section>
 
 <section id="settings" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Ajustes</h2></header>
-  <div id="fields"><label>Música<input id="set-music" type="range" min="0" max="100" step="5"></label><label>Efectos<input id="set-sfx" type="range" min="0" max="100" step="5"></label>
+  <div id="fields"><div id="song-row"><button id="song" type="button"><b>Canción del menú</b><span></span></button><button id="song-x" type="button" hidden>Quitar</button><input id="song-file" type="file" accept="audio/*" hidden></div><label>Música<input id="set-music" type="range" min="0" max="100" step="5"></label><label>Efectos<input id="set-sfx" type="range" min="0" max="100" step="5"></label>
   <label>Tamaño de los botones<input id="set-pads" type="range" min="80" max="125" step="5"></label>
   <button class="toggle" data-set="vibrate" type="button">Vibración</button><button class="toggle" data-set="fx" type="button">Temblor y efectos</button>
-  <button id="again" type="button">Ver cómo se juega</button><button id="wipe" type="button">Borrar mi progreso</button></div></section>
+  <button id="again" type="button">Ver cómo se juega</button><button id="wipe" type="button">Borrar mi progreso</button>
+  <p id="credits">Música del menú: «Funked Up», de Joth (OpenGameArt), CC0.<br>Sonido de estadio: «Football supporters in stadium», de devy32 (Freesound), con licencia CC BY 4.0. Adaptado para que suene en bucle.</p></div></section>
 
 <div id="modal" hidden><div class="card" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" hidden></div>
