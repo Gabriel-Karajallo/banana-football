@@ -2,9 +2,9 @@
 
 Juego estático, sin compilar nada. Para subirlo a Vercel, desde esta carpeta: `vercel --prod`.
 
-## Poner la cara de un amigo
+## Cambiar la cara de un amigo
 1. Guarda el recorte de la ilustración en `caras/`: solo la cabeza, sin cuello ni fondo, en WebP o PNG de unos 560 px de alto.
-2. En `js/data.js`, en su línea de `CHARS`, cambia `name` y `nick`, añade `src: 'caras/nombre.webp'`, quita `toon` y ajusta `skin` (color de piel) y `bg` (fondo de su cartel).
+2. En `js/data.js`, en su línea de `CHARS`, revisa `name`, `nick` y `src`, y ajusta `skin` (color de piel) y `bg` (fondo de su cartel).
 3. En `sw.js`, añade la foto a `FILES` y sube el número de `CACHE`.
 
 ## Archivos

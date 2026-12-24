@@ -2,7 +2,7 @@
 import * as D from './data.js';
 import { save, store, by, owns, lookOf, setLook, CHARS, KITS, BOOTS, EXTRAS, DANCES, BALLS, FIELDS, COLORS, SUPERS, LEVELS, CUPS, GOALS, STATS, trainOf } from './data.js';
 import { app, view, resize, startMatch, stopMatch, setPaused, running, match, home } from './game.js';
-import { loadHeads, drawHead, drawPlayer, drawSilhouette, drawBall, shirt, boot, paintField, drawCrowd, canvas, INK } from './draw.js';
+import { loadHeads, drawHead, drawPlayer, drawSilhouette, drawBall, shirt, boot, paintField, drawLive, canvas, INK } from './draw.js';
 import { newCup, rivalOf, levelOf, roundName, report, table, cupPrize } from './cup.js';
 import { sfx, volume } from './audio.js';
 const $ = id => document.getElementById(id), all = q => app.querySelectorAll(q);
@@ -36,7 +36,7 @@ function wallet() { for (const c of all('.coins')) c.textContent = save.coins; }
 function pic(w, h, fn) { const d = Math.min(devicePixelRatio || 1, 2), c = canvas(w * d, h * d), g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2, h / 2); fn(g, w, h); return c; }
 const headPic = (c, extra = 'nada', s = 78) => pic(s, s, g => { const k = s / 100; g.scale(k, k); drawHead(g, c, extra, 1); });
 function fit(c) { const r = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!r) return null; if (c.width !== Math.round(r * d) || c.height !== Math.round(h * d)) { c.width = Math.round(r * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r, h); return [g, r, h]; }
-const thumbs = {}; const fieldPic = id => thumbs[id] ||= (() => { const c = paintField(id, 1000, 560, 450, .4); if (id === 'estadio') { const g = c.getContext('2d'); g.setTransform(.4, 0, 0, .4, 0, 0); drawCrowd(g, 0, 1000, 458, 0, false); } return c; })();
+const thumbs = {}; const fieldPic = id => thumbs[id] ||= (() => { const c = paintField(id, 1000, 560, 450, .4); const g = c.getContext('2d'); g.setTransform(.4, 0, 0, .4, 0, 0); drawLive(g, id, 0, 1000, 458, 0, false, true); return c; })();
 function seg(el, items, cur, pick) { el.replaceChildren(...items.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', v === cur); b.onclick = () => pick(v); return b; })); }
 
 // ---------- inicio ----------
@@ -163,7 +163,7 @@ function wear(k, id) { if (k === 'ball' || k === 'field') { save[k] = id; save.q
 const plusText = p => p.map((v, i) => v ? `+${v} ${['vel.', 'salto', 'tiro'][i]}` : '').filter(Boolean).join(', ');
 function thumbFor(k, x) {
   const L = lookOf(hero());
-  if (k === 'kit') return pic(80, 66, g => shirt(g, { ...L, kit: x.id }, -34, -30, 68, 60));
+  if (k === 'kit') return pic(80, 66, g => shirt(g, D.dress({ ...D.rawLook(hero()), kit: x.id }), -34, -30, 68, 60));
   if (k === 'boots') return pic(80, 66, g => { const q = x.fx ? 1.75 : 2.1; g.scale(q, q); g.translate(x.fx === 'wing' ? -1 : -5, -2); boot(g, x, 1); });
   if (k === 'extra') return pic(90, 80, g => { g.translate(0, 8); g.scale(.68, .68); drawHead(g, hero(), x.id, 1); });
   if (k === 'dance') return pic(90, 80, g => { g.translate(0, 38); g.scale(.45, .45); drawPlayer(g, hero(), L, { t: { giro: .1, avion: .3, voltereta: .3, robot: .2, ola: .3 }[x.id] || .2, dance: x.id }); });
@@ -188,7 +188,7 @@ function drawLocker() {
     G.replaceChildren(...tiles, note, ...(first ? [] : [tr])); return;
   }
   if (tab === 'kit' && sub[0] === 'c') {
-    G.className = 'colors'; G.replaceChildren(...COLORS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Color ' + x); b.setAttribute('aria-pressed', L[sub] === x); b.onclick = () => { setLook(c, { [sub]: x }); drawLocker(); }; return b; })); return;
+    G.className = 'colors'; G.replaceChildren(...COLORS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Color ' + x); b.setAttribute('aria-pressed', L[sub] === x); b.onclick = () => { if (by(KITS, L.kit).fix) return toast(`La equipación ${by(KITS, L.kit).name} tiene sus propios colores`); setLook(c, { [sub]: x }); drawLocker(); }; return b; })); return;
   }
   if (tab === 'kit' && sub === 'num') {
     G.className = 'num'; const mk = (d, t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', `Dorsal ${t}`); b.onclick = () => { setLook(c, { num: (L.num + d + 98) % 99 + 1 }); drawLocker(); }; return b; }, n = document.createElement('b'); n.textContent = L.num; G.replaceChildren(mk(-10, '−10'), mk(-1, '−1'), n, mk(1, '+1'), mk(10, '+10')); return;
@@ -206,7 +206,7 @@ $('buy').onclick = () => { if (!save.picked) { if (!choice) return; save.picked 
 let hopT = 0; const hop = () => { hopT = T; };
 function drawStage() {
   const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) }, blank = !save.picked && !choice;
-  if (trying && L[tab] !== undefined) L[tab] = trying.id;
+  if (trying && L[tab] !== undefined) Object.assign(L, D.dress({ ...D.rawLook(c), [tab]: trying.id }));
   const field = tab === 'field' ? (trying?.id || save.field) : null, ball = tab === 'ball' ? (trying?.id || save.ball) : null;
   if (field) { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); }
   else { g.fillStyle = blank ? '#d1de2f' : c.bg; g.fillRect(0, 0, w, h); for (const [a, b, col] of [[.62, .3, '#ffffff24'], [1.02, .72, '#231c4233']]) { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w * 1.1, 0); g.lineTo(w * 1.1, h); g.lineTo(w * b, h); g.fill(); } }

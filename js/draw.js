@@ -32,10 +32,12 @@ export function loadHeads(chars, done) {
   let left = 1; const end = () => { if (!--left) done(); };
   for (const c of chars) {
     if (!c.src) { heads.set(c.id, prepare(portrait(c))); continue; }
-    left++; const im = new Image();
-    im.onload = () => { heads.set(c.id, prepare(im)); end(); };
-    im.onerror = () => { heads.set(c.id, prepare(portrait({ ...c, toon: c.toon || { hair: '#3a2416', style: 'corto' } }))); end(); };
-    im.src = c.src;
+    left++;
+    // Con mala cobertura una cara puede fallar: se reintenta antes de usar el dibujo de repuesto
+    const load = n => { const im = new Image(); im.onload = () => { heads.set(c.id, prepare(im)); end(); };
+      im.onerror = () => { if (n < 6) return setTimeout(load, 250 * n, n + 1); heads.set(c.id, prepare(portrait({ ...c, toon: { hair: '#3a2416', style: 'corto' } }))); end(); };
+      im.src = c.src; };
+    load(1);
   }
   end();
 }
@@ -135,6 +137,12 @@ export function pattern(g, L, x, y, w, h) {
   if (kit === 'estrellas') for (const [a, b, r] of [[.2, .24, .15], [.78, .2, .11], [.5, .55, .18], [.15, .82, .12], [.85, .8, .15]]) { star(g, x + w * a, y + h * b, w * r); g.fill(); }
   if (kit === 'camuflaje') { for (const [a, b, r, q, c] of [[.2, .2, .25, .16, c2], [.75, .3, .2, .14, c2], [.4, .65, .28, .15, c2], [.9, .85, .2, .14, c2], [.55, .12, .15, .1, mix(c1, c2, .5)], [.12, .55, .14, .12, mix(c1, c2, .5)], [.7, .6, .15, .1, mix(c1, c2, .5)]]) { oval(g, x + w * a, y + h * b, w * r, h * q, a * 3); g.fillStyle = c; g.fill(); } }
   if (kit === 'llamas') { g.beginPath(); g.moveTo(x, y + h); for (const [a, b] of [[0, .45], [.14, .7], [.28, .2], [.42, .62], [.55, .3], [.68, .66], [.84, .22], [1, .6]]) g.quadraticCurveTo(x + w * (a - .05), y + h * (b + .16), x + w * a, y + h * b); g.lineTo(x + w, y + h); g.fill(); }
+  if (kit === 'banana') {
+    for (const [a, b, r] of [[.15, .22, -.4], [.84, .2, .5], [.13, .74, .5], [.86, .68, -.5], [.5, .98, -.2]]) {
+      g.save(); g.translate(x + w * a, y + h * b); g.rotate(r); g.scale(w / 72, w / 72); svg(g, 'M-12 -12C-13 4 -3 13 13 10L14 7C3 6 -4 0 -7 -13Z', '#fff3b0', 2.2, '#5a3420'); svg(g, 'M-7 -13L-12 -12L-12 -7.500L-6 -8.500ZM13 10L14 7L9.500 6L8 10.500Z', '#5a3420'); g.restore();
+    }
+    g.fillStyle = c2; g.fillRect(x, y + h * .92, w, h * .08);
+  }
   if (kit === 'esmoquin') { poly(g, x + w * .3, y, x + w * .7, y, x + w * .5, y + h * .8); g.fill(); poly(g, x + w * .5, y + h * .12, x + w * .3, y, x + w * .3, y + h * .25); g.fillStyle = L.c3; g.fill(); poly(g, x + w * .5, y + h * .12, x + w * .7, y, x + w * .7, y + h * .25); g.fill(); }
 }
 // Luz sobre una prenda: sombra dura a la derecha y brillo a la izquierda
@@ -209,12 +217,19 @@ export function drawPlayer(g, c, L, pose = {}) {
     if (pose.flip) g.scale(-1, 1); number(g, L, 0, -39.5, 14);
   });
   arm(17, -.3 + arms - (kick ? .9 : 0) + sw, false);
-  svg(g, 'M-7 -62L7 -62L8 -54Q0 -48 -8 -54Z', skD, 1.5); svg(g, 'M-9.5 -57.5Q0 -46 9.5 -57.5', null, 3.4, mix(L.c2, INK, .1));
+  svg(g, 'M-7 -62L7 -62L8 -54Q0 -48 -8 -54Z', skD, 1.5); svg(g, 'M-9.5 -57.5Q0 -46 9.5 -57.5', null, 3.4, mix(L.c2, INK, .1)); if (c.neck === 'perlas') necklace(g, c.neck, 10.5, -56, 9, 1.15);
   g.restore();
   g.save(); g.translate(sp > 20 ? Math.sign(pose.vx) * 2 : 0, -98); g.rotate(tilt * .8 + (pose.nod || 0)); drawHead(g, c, L.extra, t); g.restore();
   g.restore();
 }
 
+// Collar de perlas o cadena con inicial. Va de hombro a hombro (±w) y cae h por debajo de y
+function necklace(g, kind, w, y, h, q) {
+  const at = u => [w * u, y + h * (1 - u * u)];
+  if (kind === 'perlas') { const n = Math.max(9, Math.round(w * 1.5 / q) | 1); for (let i = 0; i < n; i++) { const [a, b] = at(i / (n - 1) * 2 - 1); oval(g, a, b, q, q); paint(g, '#f3eee6', q * .45); oval(g, a - q * .3, b - q * .3, q * .35, q * .35); g.fillStyle = '#fff'; g.fill(); } return; }
+  g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(...at(i / 8 - 1)); paint(g, null, q * 1.1, INK); paint(g, null, q * .6, '#d5d3da');
+  g.font = `900 ${q * 7}px Georgia,"Times New Roman",serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = q; g.strokeStyle = INK; g.strokeText(kind, 0, y + h); g.fillStyle = '#e4e2e8'; g.fillText(kind, 0, y + h);
+}
 // ---------- busto del cartel: la cabeza en 0,0 y los hombros debajo ----------
 // Silueta para cuando aún no se ha elegido a nadie
 let ghost = null;
@@ -228,7 +243,7 @@ export function drawBust(g, c, L, t = 0) {
   const body = 'M-15 51L-32 58Q-38 61 -41 70L-52 112L52 112L41 70Q38 61 32 58L15 51Q10 60 0 60Q-10 60 -15 51Z', S = sleeve(L), left = L.kit === 'mangas' ? L.c2 : L.c1;
   g.save(); g.clip(path(body)); pattern(g, L, -34, 50, 68, 62); svg(g, 'M-20 50L-34 72L-26 112L-60 112L-60 50Z', left); svg(g, 'M20 50L34 72L26 112L60 112L60 50Z', S); svg(g, 'M26 50L44 66L54 112L43 112Q42 76 22 58Z', '#3b256680'); svg(g, 'M12 60L28 57L34 72L28 112L10 112L20 84Z', '#4b2f6e40'); svg(g, 'M-24 112L-20 84L-15 112ZM15 112L21 88L24 112Z', '#23141f38'); svg(g, 'M-33 62L-38 72L-44 92L-41 74Z', '#ffffff40'); g.restore();
   svg(g, 'M-34 72L-28 112M34 72L28 112', null, .9); svg(g, body, null, 1.1); const N = mix(L.c2, INK, .08);
-  svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 5.4); svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 3.6, N); svg(g, 'M4 62Q11 60 15 51', null, 3.6, mix(N, '#3b2060', .35));
+  svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 5.4); svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 3.6, N); svg(g, 'M4 62Q11 60 15 51', null, 3.6, mix(N, '#3b2060', .35)); if (c.neck) necklace(g, c.neck, 14.5, 53, c.neck === 'perlas' ? 18 : 15, c.neck === 'perlas' ? 1.7 : .95);
   drawHead(g, c, L.extra, t); g.restore();
 }
 
@@ -270,6 +285,7 @@ const LOOK = {
   volcan: { sky: ['#c2402f', '#dd6a35', '#ee9a48'], floor: ['#9a5647', '#8d4c40'], line: '#f8dcae', post: '#f6efdf' },
   luna: { sky: ['#12112a', '#1d1b42', '#2c2860'], floor: ['#5f5a86', '#565179'], line: '#d1de2f', post: '#f6efdf' },
 };
+LOOK.banana = { sky: ['#1a0d2e', '#24113d', '#30164a'], floor: ['#2b1745', '#22113a'], line: '#f7cf3d', post: '#f7cf3d' };
 const seeded = s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
 export function paintField(id, vw, vh, floor, k) {
   const F = LOOK[id], cv = canvas(vw * k, vh * k), g = cv.getContext('2d'), x0 = -(vw - W) / 2, x1 = x0 + vw, R = seeded(11);
@@ -376,14 +392,49 @@ export function paintField(id, vw, vh, floor, k) {
     for (const [x, y, r] of [[-86, 12, 20], [-58, 20, 23], [-28, 12, 18], [30, 12, 19], [60, 20, 24], [90, 12, 19]]) { disc(K + x, f - y, r, '#8a82b4'); disc(K + x - 4, f - y - 4, r * .78, '#cfc8e4'); }
     rect(x0, f - 12, vw, 12, '#4b4672'); rect(x0, f - 14, vw, 3, '#8f86b8');
   }
+  if (id === 'banana') {
+    // pared de paneles, techo con focos y altavoces
+    for (let x = x0 - 20, i = 0; x < x1; x += 62, i++) { rect(x, f - 330, 58, 330, i % 2 ? '#2a1442' : '#26123c'); rect(x + 46, f - 330, 12, 330, '#1c0c30'); }
+    rect(x0, 0, vw, Math.max(20, f - 338), '#0f0720'); rect(x0, f - 340, vw, 6, '#4a2a6c'); for (let x = x0 + 30; x < x1; x += 90) { rect(x - 2, f - 336, 4, 12, '#0f0720'); fill(g, '#3d2a5c', x - 9, f - 326, x + 9, f - 326, x + 13, f - 308, x - 13, f - 308); rect(x - 13, f - 309, 26, 4, ['#ff4fa3', '#3fd6e0', '#f7cf3d'][Math.abs(Math.round(x / 90)) % 3]); }
+    // neón: halo, tubo de color y núcleo claro
+    const neon = (draw, c, wd) => { g.save(); g.shadowColor = c; g.shadowBlur = 26 * k; draw(wd * 1.5, c); g.shadowBlur = 11 * k; draw(wd, c); g.shadowBlur = 0; draw(wd * .38, mix(c, '#ffffff', .82)); g.restore(); };
+    const tube = d => (wd, c) => svg(g, d, null, wd, c), word = (t, x, y, s) => (wd, c) => { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = wd; g.strokeStyle = c; g.strokeText(t, x, y, 336); };
+    g.globalAlpha = .16; oval(g, 500, f - 226, 300, 86); g.fillStyle = '#f7cf3d'; g.fill(); oval(g, 500, f - 226, 220, 62); g.fill(); g.globalAlpha = 1;
+    rect(318, f - 282, 364, 112, '#150a26'); g.fillStyle = '#4a2a6c'; for (const x of [330, 670]) for (const y of [272, 180]) { oval(g, x, f - y, 3, 3); g.fill(); }
+    g.save(); g.letterSpacing = '7px'; neon(word('BANANA', 503, f - 223, 96), '#ffd02e', 5.4); g.restore();
+    neon(tube(`M322 ${f - 288}L678 ${f - 288}Q688 ${f - 288} 688 ${f - 278}L688 ${f - 174}Q688 ${f - 164} 678 ${f - 164}L322 ${f - 164}Q312 ${f - 164} 312 ${f - 174}L312 ${f - 278}Q312 ${f - 288} 322 ${f - 288}Z`), '#ff4fa3', 3.6);
+    for (const s of [0, 1]) { const X = v => s ? 1000 - v : v; neon(tube(`M${X(196)} ${f - 280}Q${X(176)} ${f - 196} ${X(262)} ${f - 176}Q${X(272)} ${f - 178} ${X(268)} ${f - 188}Q${X(214)} ${f - 212} ${X(218)} ${f - 276}L${X(214)} ${f - 292}L${X(204)} ${f - 292}Z`), '#7be04a', 4); }
+    // barra con botellas a los lados y cabina en el centro
+    for (const X of [70, 780]) { for (const y of [140, 104]) { rect(X, f - y, 150, 4, '#6b3f94'); for (let i = 0; i < 11; i++) { const c = ['#ff4fa3', '#3fd6e0', '#f7cf3d', '#7be04a', '#f08a3c'][R() * 5 | 0], h = 14 + R() * 9, x = X + 6 + i * 13; rect(x, f - y - h, 7, h, c); rect(x + 4, f - y - h, 3, h, mix(c, INK, .45)); rect(x + 2, f - y - h - 6, 3, 6, c); } } }
+    for (const X of [262, 676]) { rect(X, f - 154, 62, 154, '#120921'); rect(X + 44, f - 154, 18, 154, '#0a0516'); for (const [y, r] of [[122, 21], [66, 25], [22, 14]]) { disc(X + 28, f - y, r, '#4a2a6c'); disc(X + 28, f - y, r * .82, '#1f1036'); disc(X + 28, f - y, r * .36, '#ff4fa3'); disc(X + 31, f - y + 2, r * .28, '#8f2a78'); } }
+    fill(g, '#1a0c2e', 392, f - 104, 608, f - 104, 624, f - 20, 376, f - 20); fill(g, '#110720', 540, f - 104, 608, f - 104, 624, f - 20, 560, f - 20); rect(384, f - 110, 232, 8, '#6b3f94'); for (const x of [430, 570]) { oval(g, x, f - 112, 28, 6); g.fillStyle = '#0a0516'; g.fill(); oval(g, x, f - 113, 9, 2); g.fillStyle = '#ff4fa3'; g.fill(); } rect(478, f - 120, 44, 11, '#2e1a4c'); for (let i = 0; i < 5; i++) rect(482 + i * 8, f - 117, 4, 5, i % 2 ? '#3fd6e0' : '#f7cf3d');
+    // DJ con cascos
+    fill(g, '#ff4fa3', 478, f - 114, 482, f - 140, 518, f - 140, 522, f - 114); fill(g, '#9a2c78', 504, f - 114, 502, f - 140, 518, f - 140, 522, f - 114); oval(g, 500, f - 152, 11, 14); g.fillStyle = '#c98a68'; g.fill(); g.beginPath(); g.ellipse(500, f - 152, 11, 14, 0, -1.3, 1.4); g.fillStyle = '#7a4458'; g.fill(); svg(g, `M489 ${f - 155}Q489 ${f - 170} 500 ${f - 170}Q511 ${f - 170} 511 ${f - 155}Z`, INK); svg(g, `M487 ${f - 151}Q487 ${f - 174} 500 ${f - 174}Q513 ${f - 174} 513 ${f - 151}`, null, 3, '#3fd6e0'); rect(484, f - 156, 6, 12, '#3fd6e0'); rect(510, f - 156, 6, 12, '#2a8a9c');
+    neon(tube(`M396 ${f - 92}L604 ${f - 92}M390 ${f - 32}L610 ${f - 32}`), '#3fd6e0', 3);
+  }
   // suelo: franjas en perspectiva, líneas y una sombra dura al frente
   rect(x0, f, vw, vh - f, F.floor[0]); const px = (x, y) => x + (x - 500) * (y - f) / 330;
   for (let x = -480; x < x1 + 100; x += 160) fill(g, F.floor[1], x, f, x + 80, f, px(x + 80, vh), vh, px(x, vh), vh);
+  if (id === 'banana') for (let x = -480, i = 0; x < x1 + 100; x += 80, i++) for (let j = 0; j < 4; j++) if ((i * 7 + j * 3) % 5 < 2) { const y0 = f + (vh - f) * (j / 4) ** 1.3, y1 = f + (vh - f) * ((j + 1) / 4) ** 1.3; g.globalAlpha = .34; fill(g, DISCO[(i + j * 2) % 4], px(x, y0), y0, px(x + 80, y0), y0, px(x + 80, y1), y1, px(x, y1), y1); g.globalAlpha = 1; }
   g.strokeStyle = F.line; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x0, f + 8); g.lineTo(x1, f + 8); g.moveTo(500, f + 8); g.lineTo(500, vh); g.stroke(); g.beginPath(); g.ellipse(500, f + 60, 128, 29, 0, 0, TAU); g.stroke(); oval(g, 500, f + 60, 6, 3); g.fillStyle = F.line; g.fill();
   for (const s of [0, 1]) { const X = v => s ? 1000 - v : v; g.beginPath(); g.moveTo(X(150), f + 8); g.lineTo(X(px(150, f + 70)), f + 70); g.lineTo(X(-200), f + 70); g.stroke(); }
   g.globalAlpha = .2; fill(g, '#2a1440', x0, vh, x0, f + 74, x1, f + 46, x1, vh); g.globalAlpha = 1;
   return cv;
 }
+// Discoteca: gente bailando, bola de espejos y focos. Todo se mueve despacio, sin destellos
+const DISCO = ['#ff4fa3', '#3fd6e0', '#f7cf3d', '#9a5cf0'];
+let dancers = null;
+export function drawDisco(g, x0, vw, floor, t, joy, fx = true) {
+  const f = floor, by = f - 236;
+  if (fx) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const x = 60 + i * 176, a = Math.sin(t * .7 + i * 1.9) * .55, L = f - 20 - (f - 306); g.globalAlpha = .15; g.fillStyle = DISCO[i % 4]; poly(g, x - 6, f - 306, x + 6, f - 306, x + Math.tan(a) * L + 54, f, x + Math.tan(a) * L - 54, f); g.fill(); }
+    g.globalAlpha = .3; for (let i = 0; i < 34; i++) { const x = x0 + (i * 97.3 + t * 26) % vw, y = f - 34 - (i * 61.7) % 250; oval(g, x, y, 5, 3, .3); g.fillStyle = DISCO[i % 4]; g.fill(); } g.restore(); }
+  // bolas de espejos
+  for (const bx of [122, 878]) {  g.fillStyle = '#6b3f94'; g.fillRect(bx - 1, by - 90, 2, 74); g.save(); oval(g, bx, by, 18, 18); g.fillStyle = '#cfc8e4'; g.fill(); g.clip(); for (let r = -3; r < 3; r++) for (let c = -4; c < 5; c++) { const q = ((c + t * .8 + r * .5) % 9 + 13.5) % 9 - 4.5; g.fillStyle = ['#f6efdf', '#8a78b8', '#3fd6e0', '#5a4a88', '#ff4fa3', '#b9b0dc'][((r * 5 + c * 3) % 6 + 6) % 6]; g.fillRect(bx + Math.sin(q / 4.5 * 1.4) * 18 - 3, by + r * 6, 5.4, 5.2); } g.restore(); }
+  if (!dancers) { const R = seeded(9); dancers = [0, 1].map(n => { const c = canvas(1200, 150), q = c.getContext('2d'); q.scale(2.5, 2.5); q.lineCap = 'round'; for (let x = 12; x < 470; x += 24) { const X = x + R() * 6, s = .85 + R() * .3, cc = n ? '#1a0b2e' : '#3a1c5c', rim = DISCO[R() * 4 | 0]; q.save(); q.translate(X, 60); q.scale(s, s); const up = R() > .45; for (const [ox, col] of [[-1.3, rim], [0, cc]]) { q.fillStyle = q.strokeStyle = col; q.beginPath(); q.moveTo(-9 + ox, 0); q.lineTo(-8 + ox, -20); q.lineTo(8 + ox, -20); q.lineTo(9 + ox, 0); q.fill(); q.beginPath(); q.ellipse(ox, -28, 5.6, 7, 0, 0, TAU); q.fill(); q.lineWidth = 4; q.beginPath(); q.moveTo(-7 + ox, -17); q.lineTo((up ? -12 : -13) + ox, up ? -32 : -6); q.moveTo(7 + ox, -17); q.lineTo((up ? 11 : 13) + ox, up && R() > .3 ? -36 : -8); q.stroke(); } q.restore(); } return c; }); }
+  const v = joy ? 9 : 4.2; for (const n of [0, 1]) for (let x = x0 - 30 + n * 14, i = 0; x < x0 + vw; x += 456, i++) g.drawImage(dancers[n], x, f - 66 + n * 13 - Math.abs(Math.sin(t * v + n * 1.4 + i)) * (joy ? 9 : 3.5), 480, 60);
+}
+// Lo que se mueve en el fondo de cada campo
+export function drawLive(g, id, x0, vw, floor, t, joy, fx) { if (id === 'estadio') drawCrowd(g, x0, vw, floor, t, joy); if (id === 'banana') drawDisco(g, x0, vw, floor - 8, t, joy, fx); }
 // Grada: filas de público en tonos apagados, casi quietas salvo cuando hay gol
 let crowd = null, small = null;
 export function drawCrowd(g, x0, vw, floor, t, joy) {

@@ -1,13 +1,14 @@
 // ---------- lienzo, partido, controles y marcador ----------
 import { save, store, by, FIELDS, BALLS, SUPERS, totalStats, trainOf, CHARS, lookOf } from './data.js';
 import { createMatch, step, W, SURPRISES } from './sim.js';
-import { paintField, drawCrowd, drawGoal, drawPlayer, drawBust, drawSilhouette, drawBall, star, fieldLook, INK } from './draw.js';
+import { paintField, drawLive, drawGoal, drawPlayer, drawBust, drawSilhouette, drawBall, star, fieldLook, INK } from './draw.js';
 import { sfx, setSong, setCrowd } from './audio.js';
 const $ = id => document.getElementById(id), TAU = Math.PI * 2;
 export const app = $('app');
 const cv = $('c'), g = cv.getContext('2d'), GROUND = 108;
 export const view = { w: 844, h: 390, s: 1, vw: 1000, vh: 470, floor: 362, x0: 0, k: 1 };
 let bg = null, bgKey = '', M = null, cfg = null, paused = false, onEnd = null, clock = 0, last = 0, acc = 0, slow = 0, shake = 0, flash = 0, flashCol = '#fff', bits = [], pops = [], joy = 0, ended = 0, wasReady = [false, false], countShown = 0;
+const LOUD = ['estadio', 'banana'];
 export const running = () => !!M;
 export const match = () => M;
 
@@ -58,12 +59,12 @@ export function startMatch(c, end) {
   $('n0').style.setProperty('--c', c.looks[0].c1); $('n1').style.setProperty('--c', c.looks[1].c1);
   padOf.sup.style.setProperty('--c', SUPERS[c.me.sup].col); $('supName').textContent = SUPERS[c.me.sup].name;
   $('hud').hidden = $('pads').hidden = false; $('banner').hidden = true; app.dataset.play = '1';
-  setSong('match', .6); setCrowd(F.id === 'estadio' ? .13 : .05); hud(true);
+  setSong('match', .6); setCrowd(LOUD.includes(F.id) ? .13 : .05); hud(true);
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => {});
 }
 let lock = null;
 export function stopMatch() { M = null; $('hud').hidden = $('pads').hidden = true; $('banner').hidden = true; delete app.dataset.play; setSong('menu'); setCrowd(0); release(); if (lock) { lock.release().catch(() => {}); lock = null; } }
-export function setPaused(v) { paused = v; release(); setSong('match', v ? .25 : .6); setCrowd(v ? .02 : by(FIELDS, cfg.field).id === 'estadio' ? .13 : .05); }
+export function setPaused(v) { paused = v; release(); setSong('match', v ? .25 : .6); setCrowd(v ? .02 : LOUD.includes(cfg.field) ? .13 : .05); }
 
 let hudKey = '';
 function hud(force) {
@@ -139,7 +140,7 @@ function shadow(x, r, h) { g.globalAlpha = Math.max(.08, .3 - h / 900); g.fillSt
 function drawMatch() {
   const m = M, f = view.floor, k = cv.height / view.vh, q = save.fx ? shake * shake * 13 : 0;
   backdrop(cfg.field); g.setTransform(k, 0, 0, k, (-view.x0 + (Math.random() - .5) * q) * k, (Math.random() - .5) * q * k);
-  if (cfg.field === 'estadio') drawCrowd(g, view.x0, view.vw, f + 8, clock, joy > 0);
+  drawLive(g, cfg.field, view.x0, view.vw, f + 8, clock, joy > 0, save.fx);
   ambient(cfg.field);
   for (const s of [0, 1]) drawGoal(g, s, f + 6, m.goalH[s], cfg.field, false);
   for (const p of m.p) shadow(p.x, 27 * p.scale, p.y); for (const b of m.balls) shadow(b.x, b.r, b.y);
