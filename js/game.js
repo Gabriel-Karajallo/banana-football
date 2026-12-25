@@ -1,5 +1,5 @@
 // ---------- lienzo, partido, controles y marcador ----------
-import { save, store, by, FIELDS, BALLS, SUPERS, totalStats, trainOf, CHARS, lookOf } from './data.js';
+import { save, store, by, FIELDS, BALLS, SUPERS, totalStats, trainOf, supOf, CHARS, lookOf } from './data.js';
 import { createMatch, step, W, SURPRISES } from './sim.js';
 import { paintField, drawLive, drawGoal, drawPlayer, drawBust, drawSilhouette, drawBall, star, fieldLook, watch, INK } from './draw.js';
 import { sfx, menuMusic, setCrowd, cheer, setAir } from './audio.js';
@@ -56,12 +56,12 @@ const buzz = p => { if (save.vibrate && navigator.vibrate) try { navigator.vibra
 // c: { me, rival, looks:[mío, suyo], level, field, ball, time, extras, demo }
 export function startMatch(c, end) {
   cfg = c; onEnd = end; const F = by(FIELDS, c.field), B = by(BALLS, c.ball), R = c.level;
-  M = createMatch({ p: [{ stats: totalStats(c.me, c.looks[0], trainOf(c.me)), sup: c.me.sup, ai: c.demo ? 1 : null }, { stats: totalStats(c.rival, c.looks[1], [R, R, R]), sup: c.rival.sup, ai: R }], field: F, ball: B, time: c.time, extras: c.extras });
+  M = createMatch({ p: [{ stats: totalStats(c.me, c.looks[0], trainOf(c.me)), sup: c.demo ? c.me.sup : supOf(c.me), ai: c.demo ? 1 : null }, { stats: totalStats(c.rival, c.looks[1], [R, R, R]), sup: c.rival.sup, ai: R }], field: F, ball: B, time: c.time, extras: c.extras });
   bits = []; pops = []; slow = shake = flash = joy = ended = acc = 0; paused = false; wasReady = [false, false]; countShown = 0; release();
   rings = []; hits = []; bangs = []; cut = rays = null; freeze = zoom = rain = lastSec = nearT = 0; net = [0, 0]; feet = [0, 1].map(() => ({ n: 0, fastT: 9, sign: 0, ice: 0, giant: 0, pull: 0 })); seen = new WeakSet(); airT = 5 + Math.random() * 5;
   $('n0').textContent = c.me.name; $('n1').textContent = c.rival.name;
   $('n0').style.setProperty('--c', c.looks[0].c1); $('n1').style.setProperty('--c', c.looks[1].c1);
-  padOf.sup.style.setProperty('--c', SUPERS[c.me.sup].col); $('supName').textContent = SUPERS[c.me.sup].name;
+  padOf.sup.style.setProperty('--c', SUPERS[M.p[0].sup].col); $('supName').textContent = SUPERS[M.p[0].sup].name;
   $('hud').hidden = $('pads').hidden = false; $('banner').hidden = true; app.dataset.play = '1';
   menuMusic(false); setAir(F.id); setCrowd(LOUD.includes(F.id) ? .6 : .38); hud(true);
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => lock = l).catch(() => {});
@@ -221,7 +221,7 @@ function overlays(m, k) {
   if (!save.fx) return; const w = view.vw, h = view.vh; g.setTransform(k, 0, 0, k, 0, 0);
   if (m.state === 'play' && (m.golden || m.time <= 10)) { const a = .2 + .16 * Math.abs(Math.sin(clock * Math.PI)); for (const s of [0, 1]) { const x = s ? w : 0, q = g.createLinearGradient(x, 0, s ? w - 170 : 170, 0), c = m.golden ? '242,197,60' : '230,70,38'; q.addColorStop(0, `rgba(${c},${a * 1.7})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(s ? w - 170 : 0, 0, 170, h); } }
   if (cut) {
-    const t = cut.t, i = cut.i, c = i ? cfg.rival : cfg.me, col = SUPERS[c.sup].col, inn = 1 - (1 - Math.min(1, t / .16)) ** 3, out = Math.max(0, (t - .62) / .23), y0 = h * .15, y1 = h * .49, off = (i ? 1 : -1) * ((1 - inn) + out * out) * w * 1.1;
+    const t = cut.t, i = cut.i, c = i ? cfg.rival : cfg.me, col = SUPERS[M.p[i].sup].col, inn = 1 - (1 - Math.min(1, t / .16)) ** 3, out = Math.max(0, (t - .62) / .23), y0 = h * .15, y1 = h * .49, off = (i ? 1 : -1) * ((1 - inn) + out * out) * w * 1.1;
     g.globalAlpha = .45 * Math.min(1, t * 8) * (1 - out); g.fillStyle = '#140f29'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.save(); g.translate(off, 0);
     g.beginPath(); g.moveTo(0, y0 + 26); g.lineTo(w, y0 - 10); g.lineTo(w, y1 - 10); g.lineTo(0, y1 + 26); g.closePath(); g.fillStyle = col; g.fill(); g.save(); g.clip();
     g.strokeStyle = '#ffffff70'; g.lineCap = 'butt'; for (let j = 0; j < 12; j++) { g.lineWidth = 3 + j % 4 * 3; const y = y0 - 10 + (j * 47 % 100) / 100 * (y1 - y0 + 40), x = ((j * 211 + t * 2600 * (i ? -1 : 1)) % (w + 400) + w + 400) % (w + 400) - 300; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 170 + j * 13, y - 8); g.stroke(); }
@@ -290,12 +290,52 @@ const blow = [];
 
 // ---------- inicio: cartel con tu cabezón ----------
 export const home = { on: false };
+// Fondo del inicio: focos de estadio, haces de luz, motas que suben, chispas y papelitos dorados alrededor de la carta
+const tw = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r * 2); g.quadraticCurveTo(x, y, x + r * 2, y); g.quadraticCurveTo(x, y, x, y + r * 2); g.quadraticCurveTo(x, y, x - r * 2, y); g.quadraticCurveTo(x, y, x, y - r * 2); };
+const BG = new Image(); BG.src = 'img/estadio.webp';
+function stadium(w, h, c) {
+  const live = lively(), t = live ? clock : 0, L = w - Math.min(w * .42, 380) - 26, cx = L / 2 + 4, cy = h * .5;
+  if (BG.complete && BG.naturalWidth) {   // la foto del estadio, a pantalla completa y teñida con el color del jugador
+    const k = Math.max(w / BG.naturalWidth, h / BG.naturalHeight), iw = BG.naturalWidth * k, ih = BG.naturalHeight * k;
+    g.drawImage(BG, (w - iw) / 2, (h - ih) * .35, iw, ih);
+    g.globalCompositeOperation = 'color'; g.globalAlpha = .72; g.fillStyle = c.bg; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .45; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  } else stadiumDrawn(w, h, L, cx, cy, t);
+  extras(w, h, L, cx, cy, t, live);
+}
+function stadiumDrawn(w, h, L, cx, cy, t) {
+  const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#0000'); v.addColorStop(.55, '#0000'); v.addColorStop(1, '#0d0a1f80'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#0d0a1f2e'; g.beginPath(); g.moveTo(0, h * .62); for (let x = 0; x <= L + 40; x += 9) g.lineTo(x, h * .62 - 6 - Math.abs(Math.sin(x * .37)) * 7 - Math.abs(Math.sin(x * .11)) * 5); g.lineTo(L + 40, h); g.lineTo(0, h); g.fill();   // grada
+  for (const [fx, s] of [[L * .1, 1], [L * .9, -1]]) {
+    const fy = h * .2, beam = g.createLinearGradient(fx, fy, cx, cy + h * .3); beam.addColorStop(0, '#ffffff3a'); beam.addColorStop(1, '#fff0');
+    g.fillStyle = beam; g.beginPath(); g.moveTo(fx - 14, fy); g.lineTo(fx + 14, fy); g.lineTo(cx + s * L * .05 + 60, h); g.lineTo(cx + s * L * .05 - 60, h); g.fill();
+    const glow = g.createRadialGradient(fx, fy, 0, fx, fy, h * .2); glow.addColorStop(0, '#ffffffc0'); glow.addColorStop(.25, '#ffffff40'); glow.addColorStop(1, '#fff0'); g.fillStyle = glow; g.fillRect(fx - h * .2, fy - h * .2, h * .4, h * .4);
+    g.fillStyle = '#fff'; for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { g.globalAlpha = .75 + .25 * Math.sin(t * 3 + r + q); g.beginPath(); g.arc(fx + (q - 1.5) * h * .022, fy + (r - 1) * h * .022, h * .007, 0, 7); g.fill(); } g.globalAlpha = 1;
+  }
+}
+function extras(w, h, L, cx, cy, t, live) {
+  g.save(); g.translate(cx, cy); g.rotate(t * .06); g.fillStyle = '#ffffff12'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; g.moveTo(0, 0); g.arc(0, 0, h, a, a + .16); } g.fill(); g.restore();   // rayos lentos detrás de la carta
+  for (let i = 0; i < 12; i++) {   // motas desenfocadas que suben
+    const s = .4 + (i * .37) % .6, x = (i * 71.3 + Math.sin(t * .4 + i) * 18) % L, y = h + 30 - (i * 53.1 + t * 14 * s) % (h + 60), r = 6 + (i * 13) % 14;
+    const b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, i % 3 ? '#ffffff38' : '#ffd76a4d'); b.addColorStop(1, '#fff0'); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  if (!live) return;
+  for (let i = 0; i < 14; i++) {   // chispas que se encienden y apagan
+    const x = (i * 97.7) % L, y = (i * 61.3) % (h * .9) + h * .05, k = Math.max(0, Math.sin(t * 1.6 + i * 2.1)); if (k < .05 || Math.abs(x - cx) < L * .2) continue;
+    g.globalAlpha = k * .9; g.fillStyle = '#fff6c2'; tw(x, y, 1.4 + (i % 3) * 1.1); g.fill();
+  }
+  for (let i = 0; i < 16; i++) {   // papelitos dorados que caen girando
+    const s = .5 + (i * .29) % .5, x = (i * 83.9 + Math.sin(t * .7 + i) * 22) % L, y = (i * 47.3 + t * 26 * s) % (h + 30) - 15, a = t * (1.5 + i % 3) + i;
+    g.globalAlpha = .85; g.fillStyle = i % 4 ? '#ffd23f' : '#fff6c2'; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, Math.abs(Math.cos(a * 1.3)) + .15); g.fillRect(-4, -2, 8, 4); g.restore();
+  } g.globalAlpha = 1;
+}
 function drawHome() {
   const c = by(CHARS, save.hero), w = view.w, h = view.h, cut = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * b, h); g.fill(); };
   g.setTransform(view.k, 0, 0, view.k, 0, 0); g.fillStyle = save.picked ? c.bg : '#d1de2f'; g.fillRect(0, 0, w, h);
-  cut(.36, .24, '#ffffff24'); cut(.56, .44, '#231c4233');
-  if (lively() && save.picked) for (let i = 0; i < 18; i++) { const s = .5 + i % 4 * .3, x = (i * 97.3 + Math.sin(clock * .5 + i) * 14) % (w * .5), y = h - (i * 61.7 + clock * 16 * s) % (h + 20); g.globalAlpha = .16 + i % 3 * .1; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - 6 * s); g.lineTo(x + 5 * s, y); g.lineTo(x, y + 6 * s); g.lineTo(x - 5 * s, y); g.fill(); } g.globalAlpha = 1;
-  const z = Math.min(h / 128, w * .46 / 100); g.save(); g.translate(w * .275, h - 81 * z); g.scale(z, z); if (save.picked) drawBust(g, c, lookOf(c), clock); else { drawSilhouette(g, by(CHARS, 'pini'), lookOf(by(CHARS, 'pini')), '#231c42'); g.font = font(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d1de2f'; g.fillText('?', 0, 2); } g.restore();
-  cut(.565, .505, '#231c42'); cut(.9, .84, '#2b2350');
+  if (save.picked) stadium(w, h, c); else { cut(.36, .24, '#ffffff24'); cut(.56, .44, '#231c4233'); }
+  if (false) for (let i = 0; i < 18; i++) { const s = .5 + i % 4 * .3, x = (i * 97.3 + Math.sin(clock * .5 + i) * 14) % (w * .5), y = h - (i * 61.7 + clock * 16 * s) % (h + 20); g.globalAlpha = .16 + i % 3 * .1; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - 6 * s); g.lineTo(x + 5 * s, y); g.lineTo(x, y + 6 * s); g.lineTo(x - 5 * s, y); g.fill(); } g.globalAlpha = 1;
+  const z = Math.min(h / 128, w * .46 / 100); g.save(); g.translate(w * .275, h - 81 * z); g.scale(z, z); if (save.picked) { /* la carta la pinta el menú */ } else { drawSilhouette(g, by(CHARS, 'pini'), lookOf(by(CHARS, 'pini')), '#231c42'); g.font = font(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d1de2f'; g.fillText('?', 0, 2); } g.restore();
+  if (save.picked) { cut(.565, .505, '#231c42cc'); cut(.575, .515, '#ffffff1f'); cut(.9, .84, '#2b235099'); } else { cut(.565, .505, '#231c42'); cut(.9, .84, '#2b2350'); }
 }
 requestAnimationFrame(frame);

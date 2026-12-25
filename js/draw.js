@@ -31,6 +31,7 @@ export function star(g, x, y, r, n = 5, k = .45) { g.beginPath(); for (let i = 0
 
 // ---------- cabezas ----------
 const heads = new Map();
+export const headReady = id => heads.has(id);   // mientras no llega la cara no se puede medir el busto
 export function loadHeads(chars, done) {
   let left = 1; const end = () => { if (!--left) done(); };
   for (const c of chars) {

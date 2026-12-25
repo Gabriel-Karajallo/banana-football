@@ -15,15 +15,15 @@ export const CHARS = [
 export const STATS = ['Velocidad', 'Salto', 'Tiro'];
 
 export const SUPERS = {
-  fire: { name: 'Cañonazo', text: 'Tu próximo toque sale ardiendo directo a puerta.', col: '#ee5a2b' },
-  ice: { name: 'Congelar', text: 'Deja al rival hecho un cubito dos segundos.', col: '#7cc4dc' },
-  giant: { name: 'Modo gigante', text: 'Creces y chutas más fuerte durante seis segundos.', col: '#9a78d0' },
-  snake: { name: 'Tiro serpiente', text: 'El balón va a puerta haciendo eses.', col: '#7fb04a' },
-  teleport: { name: 'Teletransporte', text: 'Apareces detrás del balón y chutas.', col: '#e07a9c' },
-  magnet: { name: 'Imán', text: 'El balón se te pega al pie durante cinco segundos.', col: '#e8654a' },
-  ghost: { name: 'Balón fantasma', text: 'Chute fuerte con el balón casi invisible.', col: '#cfc8dc' },
-  quake: { name: 'Terremoto', text: 'El rival sale volando y el balón, hacia su puerta.', col: '#d99a4a' },
-  multi: { name: 'Lluvia de balones', text: 'Tres balones en juego y todos valen gol.', col: '#d1de2f' },
+  fire: { name: 'Cañonazo', text: 'Tu próximo toque sale ardiendo directo a puerta.', col: '#ee5a2b', price: 150 },
+  ice: { name: 'Congelar', text: 'Deja al rival hecho un cubito dos segundos.', col: '#7cc4dc', price: 150 },
+  giant: { name: 'Modo gigante', text: 'Creces y chutas más fuerte durante seis segundos.', col: '#9a78d0', price: 120 },
+  snake: { name: 'Tiro serpiente', text: 'El balón va a puerta haciendo eses.', col: '#7fb04a', price: 120 },
+  teleport: { name: 'Teletransporte', text: 'Apareces detrás del balón y chutas.', col: '#e07a9c', price: 180 },
+  magnet: { name: 'Imán', text: 'El balón se te pega al pie durante cinco segundos.', col: '#e8654a', price: 150 },
+  ghost: { name: 'Balón fantasma', text: 'Chute fuerte con el balón casi invisible.', col: '#cfc8dc', price: 180 },
+  quake: { name: 'Terremoto', text: 'El rival sale volando y el balón, hacia su puerta.', col: '#d99a4a', price: 200 },
+  multi: { name: 'Lluvia de balones', text: 'Tres balones en juego y todos valen gol.', col: '#d1de2f', price: 250 },
 };
 
 export const KITS = [
@@ -126,7 +126,7 @@ export const GOALS = [
 // ---------- partida guardada ----------
 const KEY = 'banana-football-save';
 const fresh = () => ({
-  picked: false, hero: 'gabi', look: {}, train: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
+  picked: false, hero: 'gabi', look: {}, train: {}, sup: {}, owned: [], ball: 'clasico', field: 'barrio', coins: 60,
   quick: { rival: '', level: 1, time: 60, extras: true, field: '', ball: '' },
   song: '', music: 60, sfx: 80, muted: false, vibrate: true, fx: true, pads: 100, seenHelp: false,
   games: 0, wins: 0, scored: 0, clean: 0, diff: 0, streak: 0, bestStreak: 0, supers: 0, legend: 0,
@@ -166,4 +166,7 @@ export function rivalLook(c, mine) {
 export const TRAIN_MAX = 5;
 export const trainOf = c => save.train[c.id] || [0, 0, 0];
 export const trainPrice = n => 40 + n * 40;
+// Súper: cada uno trae la suya gratis; las demás se compran en la Tienda y valen para todos tus jugadores
+export const supOf = c => save.sup[c.id] || c.sup;
+export const ownsSup = (c, id) => id === c.sup || save.owned.includes('super:' + id);
 export const totalStats = (c, look, train = [0, 0, 0]) => c.stats.map((v, i) => v + by(BOOTS, look.boots).plus[i] + train[i] * .6);
