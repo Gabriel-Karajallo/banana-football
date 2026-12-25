@@ -208,19 +208,18 @@ export function drawPlayer(g, c, L, pose = {}) {
   const skD = mix(c.skin, '#a8402f', .42), sock = L.c1, limb = (l, col, dk, w) => { g.beginPath(); g.moveTo(0, 0); g.lineTo(0, l); g.lineWidth = w + 3; g.strokeStyle = INK; g.stroke(); g.lineWidth = w; g.strokeStyle = col; g.stroke(); g.beginPath(); g.moveTo(w * .28, 0); g.lineTo(w * .28, l); g.lineWidth = w * .44; g.strokeStyle = dk; g.stroke(); };
   const leg = (x, a, back) => { const q = v => back ? mix(v, '#3b2060', .3) : v;
     g.save(); g.translate(x, -28); g.rotate(a); limb(9, q(c.skin), q(skD), 7.6); g.translate(0, 9); limb(6, q(sock), q(mix(sock, '#3b2060', .4)), 8); g.beginPath(); g.moveTo(-4, 0); g.lineTo(4, 0); g.lineWidth = 2; g.strokeStyle = q(L.c2); g.stroke(); g.translate(-1, 8.4); g.scale(.84, .84); boot(g, B, t); if (back) { g.globalAlpha = .3; } g.restore(); };
-  const arm = (x, a, back) => { const q = v => back ? mix(v, '#3b2060', .3) : v, s = L.kit === 'mangas' ? L.c2 : back ? L.c1 : sleeve(L);
-    g.save(); g.translate(x, -49); g.rotate(a); limb(16, q(c.skin), q(skD), 6.4); limb(6.5, q(s), q(mix(s, '#3b2060', .42)), 8.6); g.restore(); };
+  const arm = (x, a, back, bare = true) => { const q = v => back ? mix(v, '#3b2060', .3) : v, s = L.kit === 'mangas' ? L.c2 : back ? L.c1 : sleeve(L);
+    g.save(); g.translate(x, -49); g.rotate(a); limb(16, q(c.skin), q(skD), 6.4); if (!bare) limb(6.5, q(s), q(mix(s, '#3b2060', .42)), 8.6); g.restore(); };
   const sw = sp > 20 && !air && !D ? Math.sin(ph) * .8 : 0;
   g.save(); g.translate(0, -27); g.rotate(tilt); g.translate(0, 27);
-  arm(-16, .3 - arms - sw, true); leg(-7.5, lb, true);
+  arm(-22, .12 - arms - sw, true); leg(-7.5, lb, true);
   const short = 'M-15 -36L15 -36L18 -20.5L2 -19.5L0 -25L-2 -19.5L-18 -20.5Z'; svg(g, short, L.c3, 1.8); leg(8, la, false);
   const S3 = mix(L.c3, '#3b2060', .4); svg(g, 'M0 -36L15 -36L18 -20.5L2 -19.5Z', L.c3); svg(g, 'M8 -36L15 -36L18 -20.5L10 -20Z', S3); svg(g, 'M0 -25L2 -19.5L18 -20.5L15 -36', null, 1.8);
   const TOR = 'M-9 -58L9 -58C15 -57 19 -54 20 -50C19 -44 18 -38 18 -31C6 -29 -6 -29 -18 -31C-18 -38 -19 -44 -20 -50C-19 -54 -15 -57 -9 -58Z';
-  stamp(g, ['torso', L.kit, L.c1, L.c2, L.c3, L.num, !!pose.flip].join(), -23, -61, 46, 33, g => {
-    g.save(); g.clip(path(TOR)); pattern(g, L, -20, -58, 40, 29); shade(g, -20, -58, 40, 29); svg(g, 'M-15 -58C-10 -46 10 -46 15 -58Z', '#23141f66'); g.restore(); svg(g, TOR, null, 1.8);
-    if (pose.flip) g.scale(-1, 1); number(g, L, 0, -39.5, 14);
+  arm(22, -.12 + arms - (kick ? .9 : 0) + sw, false, true);   // los brazos salen por debajo de las mangas
+  stamp(g, ['torso', L.kit, L.c1, L.c2, L.c3, L.num, !!pose.flip].join(), -33, -63, 66, 36, g => {   // la misma camiseta que en la tienda
+    shirt(g, L, -31, -60.5, 62, 31.5, false); if (pose.flip) g.scale(-1, 1); number(g, L, 0, -42, 12.5);
   });
-  arm(17, -.3 + arms - (kick ? .9 : 0) + sw, false);
   svg(g, 'M-7 -62L7 -62L8 -54Q0 -48 -8 -54Z', skD, 1.5); svg(g, 'M-9.5 -57.5Q0 -46 9.5 -57.5', null, 3.4, mix(L.c2, INK, .1)); if (c.neck === 'perlas') necklace(g, c.neck, 10.5, -56, 9, 1.15);
   g.restore();
   g.save(); g.translate(sp > 20 ? Math.sign(pose.vx) * 2 : 0, -98); g.rotate(tilt * .8 + (pose.nod || 0)); drawHead(g, c, L.extra, t); g.restore();
@@ -244,9 +243,9 @@ export function drawSilhouette(g, c, L, col) {
 export function drawBust(g, c, L, t = 0) {
   const skD = mix(c.skin, '#a8402f', .42); g.save(); g.lineJoin = g.lineCap = 'round';
   svg(g, 'M-12 36L12 36L12 60L-12 60Z', c.skin); svg(g, 'M-12 40Q0 52 12 44L12 60L4 60Q-2 54 -12 47Z', skD); svg(g, 'M7 40L12 38L12 60L8 60Z', TEAL); svg(g, 'M-12 36L-12 60M12 36L12 60', null, .9);
-  const body = 'M-15 51L-32 58Q-38 61 -41 70L-52 112L52 112L41 70Q38 61 32 58L15 51Q10 60 0 60Q-10 60 -15 51Z', S = sleeve(L), left = L.kit === 'mangas' ? L.c2 : L.c1;
-  g.save(); g.clip(path(body)); pattern(g, L, -34, 50, 68, 62); svg(g, 'M-20 50L-34 72L-26 112L-60 112L-60 50Z', left); svg(g, 'M20 50L34 72L26 112L60 112L60 50Z', S); svg(g, 'M26 50L44 66L54 112L43 112Q42 76 22 58Z', '#3b256680'); svg(g, 'M12 60L28 57L34 72L28 112L10 112L20 84Z', '#4b2f6e40'); svg(g, 'M-24 112L-20 84L-15 112ZM15 112L21 88L24 112Z', '#23141f38'); svg(g, 'M-33 62L-38 72L-44 92L-41 74Z', '#ffffff40'); g.restore();
-  svg(g, 'M-34 72L-28 112M34 72L28 112', null, .9); svg(g, body, null, 1.1); const N = mix(L.c2, INK, .08);
+  const body = 'M-15 51C-26 53 -36 57 -42 64C-47 70 -49 78 -50 88L-52 112L52 112L50 88C49 78 47 70 42 64C36 57 26 53 15 51Q10 60 0 60Q-10 60 -15 51Z', S = sleeve(L), left = L.kit === 'mangas' ? L.c2 : L.c1;
+  g.save(); g.clip(path(body)); g.fillStyle = L.c1; g.fillRect(-60, 48, 120, 66); pattern(g, L, -34, 50, 68, 62); svg(g, 'M-38 58Q-33 84 -37 112L-60 112L-60 50Z', left); svg(g, 'M38 58Q33 84 37 112L60 112L60 50Z', S); svg(g, 'M30 54Q46 64 52 112L44 112Q43 78 26 58Z', '#3b256659'); svg(g, 'M12 60L28 57L34 72L28 112L10 112L20 84Z', '#4b2f6e40'); svg(g, 'M-24 112L-20 84L-15 112ZM15 112L21 88L24 112Z', '#23141f38'); svg(g, 'M-30 57Q-40 62 -44 74Q-42 66 -32 60Z', '#ffffff40'); g.restore();
+  svg(g, 'M-38 62Q-34 86 -37 112M38 62Q34 86 37 112', null, .7, '#23141f99'); svg(g, body, null, 1.1); const N = mix(L.c2, INK, .08);
   svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 5.4); svg(g, 'M-15 51Q-10 62 0 62Q10 62 15 51', null, 3.6, N); svg(g, 'M4 62Q11 60 15 51', null, 3.6, mix(N, '#3b2060', .35)); if (c.neck) necklace(g, c.neck, 14.5, 53, c.neck === 'perlas' ? 18 : 15, c.neck === 'perlas' ? 1.7 : .95);
   drawHead(g, c, L.extra, t); g.restore();
 }

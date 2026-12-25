@@ -399,13 +399,21 @@ function drawTq() {
     const r = g.createRadialGradient(w / 2, h * .4, 0, w / 2, h * .4, Math.max(w, h) * .8); r.addColorStop(0, shade(c.bg, .22)); r.addColorStop(.5, shade(c.bg, -.2)); r.addColorStop(1, shade(c.bg, -.68)); g.fillStyle = r; g.fillRect(0, 0, w, h);
     if (live) { g.save(); g.translate(w / 2, h * .4); g.rotate(T * .1); g.globalAlpha = .08; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; g.moveTo(0, 0); g.lineTo(Math.cos(a - .09) * h * 1.4, Math.sin(a - .09) * h * 1.4); g.lineTo(Math.cos(a + .09) * h * 1.4, Math.sin(a + .09) * h * 1.4); } g.fill(); g.restore(); }
   }
-  const floor = h - 82, big = Math.min((floor - 24) / 150, w / 112);
+  if (live && v !== 'field') for (let i = 0; i < 14; i++) {   // papelitos dorados y chispas, como en el inicio
+    const s = .5 + (i * .29) % .5, x = (i * 83.9 + Math.sin(T * .7 + i) * 18) % w, y = (i * 47.3 + T * 22 * s) % (h + 30) - 15, a = T * (1.4 + i % 3) + i;
+    g.globalAlpha = .8; g.fillStyle = i % 4 ? '#ffd23f' : '#fff6c2'; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, Math.abs(Math.cos(a * 1.3)) + .15); g.fillRect(-4, -2, 8, 4); g.restore();
+    const k = Math.max(0, Math.sin(T * 1.7 + i * 2.3)); if (k > .05) { g.globalAlpha = k; g.fillStyle = '#fff6c2'; twinkle(g, (i * 61.7 + 23) % w, (i * 37.9) % (h * .7) + 12, 1.5 + (i % 3)); g.fill(); }
+  } g.globalAlpha = 1;
+  const floor = h - 98, big = Math.min((floor - 20) / 146, w / 112);
   const cone = g.createLinearGradient(0, 0, 0, floor); cone.addColorStop(0, '#ffffff38'); cone.addColorStop(1, '#ffffff05'); g.fillStyle = cone; g.beginPath(); g.moveTo(w * .4, 0); g.lineTo(w * .6, 0); g.lineTo(w / 2 + 62 * big, floor); g.lineTo(w / 2 - 62 * big, floor); g.fill();
   // plataforma con aro dorado; al ponerse algo suelta una onda
-  const rx = 58 * big, ry = 13 * big, ped = g.createLinearGradient(0, floor - ry, 0, floor + ry + 12 * big); ped.addColorStop(0, '#3b3266'); ped.addColorStop(1, '#16112b');
-  g.fillStyle = ped; g.beginPath(); g.ellipse(w / 2, floor + 10 * big, rx, ry, 0, 0, 7); g.fill(); g.fillRect(w / 2 - rx, floor, rx * 2, 10 * big);
-  g.fillStyle = '#4a3f80'; g.beginPath(); g.ellipse(w / 2, floor, rx, ry, 0, 0, 7); g.fill();
-  g.lineWidth = Math.max(2, 2.4 * big); g.strokeStyle = '#e09a2a'; g.globalAlpha = .75 + (live ? Math.sin(T * 3) * .25 : 0); g.stroke(); g.globalAlpha = 1;
+  const rx = 58 * big, ry = 13 * big, ped = g.createLinearGradient(w / 2 - rx, 0, w / 2 + rx, 0); ped.addColorStop(0, '#7a4a12'); ped.addColorStop(.3, '#e0a63a'); ped.addColorStop(.55, '#ffe58a'); ped.addColorStop(1, '#8a5a1a');
+  const glow = g.createRadialGradient(w / 2, floor, 0, w / 2, floor, rx * 1.5); glow.addColorStop(0, '#ffd76a59'); glow.addColorStop(1, '#ffd76a00'); g.fillStyle = glow; g.fillRect(w / 2 - rx * 1.5, floor - rx, rx * 3, rx * 2);
+  g.fillStyle = ped; g.beginPath(); g.ellipse(w / 2, floor + 9 * big, rx, ry, 0, 0, 7); g.fill(); g.fillRect(w / 2 - rx, floor, rx * 2, 9 * big);   // canto dorado
+  const top = g.createLinearGradient(0, floor - ry, 0, floor + ry); top.addColorStop(0, '#fff3b0'); top.addColorStop(1, '#e8b43e'); g.fillStyle = top; g.beginPath(); g.ellipse(w / 2, floor, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = '#c98a26'; g.beginPath(); g.ellipse(w / 2, floor + ry * .08, rx * .8, ry * .72, 0, 0, 7); g.fill();
+  const inner = g.createLinearGradient(0, floor - ry, 0, floor + ry); inner.addColorStop(0, '#d99a30'); inner.addColorStop(1, '#f7cf5c'); g.fillStyle = inner; g.beginPath(); g.ellipse(w / 2, floor + ry * .12, rx * .76, ry * .64, 0, 0, 7); g.fill();
+  g.lineWidth = Math.max(1.5, 1.6 * big); g.strokeStyle = '#fff6c2'; g.globalAlpha = .55 + (live ? Math.sin(T * 3) * .3 : 0); g.beginPath(); g.ellipse(w / 2, floor, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.globalAlpha = 1;
   const wq = Math.min(1, (T - tq.eqT) * 1.6); if (wq < 1) { g.globalAlpha = 1 - wq; g.lineWidth = 5 * (1 - wq) + 1; g.strokeStyle = '#fff6c2'; g.beginPath(); g.ellipse(w / 2, floor, rx * (1 + wq * .9), ry * (1 + wq * .9), 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
   // el jugador entra deslizando por el lado de la flecha
   const q = Math.min(1, (T - tq.swapT) * 3.4), e = (1 - q) ** 3, x = w / 2 + tq.dir * e * w * .75, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
