@@ -13,9 +13,13 @@ function make() {
   crowdFade = ac.createGain(); crowdFade.connect(crowdBus); const low = ac.createGain(); low.gain.value = .15; low.connect(crowdFade);
   const n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = noise; n.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .5; n.connect(f).connect(low); n.start();
   const a = ac; crowdSound(a).then(b => { if (a !== ac) return; const s = a.createBufferSource(); s.buffer = b; s.loop = true; s.connect(crowdFade); s.start(0, Math.random() * b.duration); low.gain.setTargetAtTime(0, a.currentTime, .4); recorded = true; }).catch(() => {});
-  out = sfxBus; airNodes = null; setAir(airId); if (el) { el.pause(); el = null; } src = null; volume();
+  loadClips(ac); out = sfxBus; airNodes = null; setAir(airId); if (el) { el.pause(); el = null; } src = null; volume();
 }
 let crowdFade = null, crowdBuf = null, recorded = false;
+// Goles grabados: se cargan al arrancar el audio; mientras no estén, suena el sintético
+const clips = {}, CLIPS = { goal: 'sonidos/gol.mp3', lost: 'sonidos/gol-contra.mp3' };
+function loadClips(a) { for (const [k, url] of Object.entries(CLIPS)) if (!clips[k]) fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => a.decodeAudioData(b)).then(b => { clips[k] = b; }).catch(() => {}); }
+function clip(k, vol) { const b = clips[k]; if (!b) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(); return true; }
 async function crowdSound(a) {
   if (crowdBuf) return crowdBuf; const r = await fetch('sonidos/estadio.mp3'); if (!r.ok) throw r.status; const b = await a.decodeAudioData(await r.arrayBuffer());
   // El final se funde con el principio para que no se note la vuelta
@@ -176,8 +180,8 @@ const FX = {
   save: () => { tone(500, 900, .1, 'square', .07); applause(.9, .7, .05); voices(.6, 200, 290, .16, 760); },
   net: () => { hiss(.32, 3300, .22, 'bandpass', 0, out, .03); hiss(.25, 1700, .14, 'bandpass', .05); }, kickman: () => { tone(130, 60, .16, 'square', .1); hiss(.07, 700, .25); voices(.22, 330, 200, .12, 900, .02, 2); },
   near: () => voices(.8, 190, 245, .13, 540),
-  goal: () => { roar(3, .55); [523, 659, 784, 1047].forEach((f, i) => { tone(f, f, .2, 'square', .06, i * .1); tone(f / 2, f / 2, .2, 'sawtooth', .04, i * .1); }); tone(311, 311, .5, 'sawtooth', .06, .5); tone(392, 392, .5, 'sawtooth', .06, .5); applause(2.4, 1, .6); for (let i = 0; i < 3; i++) FX.firework(.5 + i * .4); },
-  lost: () => { voices(1.5, 250, 140, .3, 520); hiss(1.3, 420, .3, 'bandpass', 0, out, .2); notes([392, 349, 294], .19, .28, 'triangle', .11); },
+  goal: () => { if (clip('goal', 1)) return;  roar(3, .55); [523, 659, 784, 1047].forEach((f, i) => { tone(f, f, .2, 'square', .06, i * .1); tone(f / 2, f / 2, .2, 'sawtooth', .04, i * .1); }); tone(311, 311, .5, 'sawtooth', .06, .5); tone(392, 392, .5, 'sawtooth', .06, .5); applause(2.4, 1, .6); for (let i = 0; i < 3; i++) FX.firework(.5 + i * .4); },
+  lost: () => { if (clip('lost', .9)) return;  voices(1.5, 250, 140, .3, 520); hiss(1.3, 420, .3, 'bandpass', 0, out, .2); notes([392, 349, 294], .19, .28, 'triangle', .11); },
   firework: (at = 0) => { tone(500, 1500, .22, 'sine', .035, at); tone(120, 38, .3, 'sine', .3, at + .22); hiss(.4, 1500, .2, 'bandpass', at + .22); hiss(.5, 6500, .05, 'highpass', at + .3); },
   drop: () => { tone(900, 300, .2, 'sine', .12); whistle(.1, .16); },
   // --- sorpresas ---

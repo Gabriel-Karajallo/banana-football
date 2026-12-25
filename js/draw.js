@@ -493,16 +493,30 @@ export function drawCrowd(g, x0, vw, floor, t, joy, pal) {
   for (let r = 0; r < 7; r++) { const y = floor - 238 + r * 25 - Math.abs(Math.sin(t * (joy ? 8 : 1.5) + r * 1.7)) * (joy ? 7 : 1); g.drawImage(small, x0 - 10 + (r % 2) * 5, y, small.width / k, small.height / k); }
   g.globalAlpha = .34; fill(g, '#12102c', x0 + vw * .58, floor - 246, x0 + vw, floor - 246, x0 + vw, floor - 54, x0 + vw * .72, floor - 54); g.globalAlpha = 1;
 }
+// Portería vista de lado: poste y larguero como tubos, poste de atrás para dar fondo y red de rombos
 export function drawGoal(g, s, floor, H, id, front) {
-  const F = LOOK[id], X = v => s ? W - v : v, f = floor, P = F.post, D = mix(P, '#3b2060', .42); g.lineCap = g.lineJoin = 'round';
+  const F = LOOK[id], f = floor, P = F.post, D = mix(P, '#3b2060', .45), L = mix(P, '#ffffff', .5), T = f - H, B = -12, BT = T - 16;
+  g.save(); if (s) { g.translate(W, 0); g.scale(-1, 1); } g.lineCap = g.lineJoin = 'round';
+  const tube = (pts, w, c) => { g.beginPath(); g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.lineWidth = w + 3.4; g.strokeStyle = INK; g.stroke(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
   if (!front) {
-    fill(g, '#23141f2e', X(-10), f - H - 16, X(GOAL_W), f - H, X(GOAL_W), f, X(-14), f);
-    g.strokeStyle = ['nieve', 'playa', 'barrio', 'desierto', 'volcan'].includes(id) ? '#3a2f56a0' : '#f6efdf78'; g.lineWidth = 1; g.beginPath();
-    for (let i = 0; i <= 9; i++) { const u = i / 9; g.moveTo(X(-10 + (GOAL_W + 10) * u), f - H - 16 * (1 - u)); g.lineTo(X(-14 + (GOAL_W + 14) * u), f); }
-    const n = Math.round(H / 11); for (let i = 1; i < n; i++) { const y = f - H * i / n; g.moveTo(X(-12), y - 5 * i / n); g.lineTo(X(GOAL_W), y); } g.stroke();
-    g.beginPath(); g.moveTo(X(-14), f); g.lineTo(X(-10), f - H - 16); g.lineWidth = 3.4; g.strokeStyle = D; g.stroke(); return;
+    const side = [[B, BT], [GOAL_W, T], [GOAL_W, f], [B - 3, f]];
+    g.save(); g.beginPath(); g.moveTo(...side[0]); for (const q of side.slice(1)) g.lineTo(...q); g.closePath();
+    const q = g.createLinearGradient(B, 0, GOAL_W, 0); q.addColorStop(0, '#16112b80'); q.addColorStop(1, '#16112b26'); g.fillStyle = q; g.fill(); g.fillStyle = '#ffffff12'; g.fill(); g.clip();
+    // red de rombos, un poco caída hacia el fondo
+    const dark = ['nieve', 'playa', 'barrio', 'desierto', 'volcan'].includes(id), net = dark ? '#3a2f56' : '#f6efdf';
+    g.strokeStyle = net; g.globalAlpha = dark ? .7 : .6; g.lineWidth = 1.8; g.beginPath();
+    for (let x = B - H; x < GOAL_W + 20; x += 13) { g.moveTo(x, f); g.quadraticCurveTo(x + H * .3 + 6, f - H * .5, x + H * .62, BT - 4); g.moveTo(x + H * .62, f); g.quadraticCurveTo(x + H * .32 - 6, f - H * .5, x, BT - 4); }
+    g.stroke(); g.globalAlpha = 1; g.restore();
+    tube([[B - 3, f + 2], [B, BT]], 6, D); tube([[B - 3, f + 1], [GOAL_W, f + 1]], 4.6, D);   // poste de atrás y barra del suelo
+    g.restore(); return;
   }
-  g.beginPath(); g.moveTo(X(-10), f - H - 16); g.lineTo(X(GOAL_W), f - H); g.lineTo(X(GOAL_W), f + 3); g.lineWidth = 9.5; g.strokeStyle = INK; g.stroke(); g.lineWidth = 6.6; g.strokeStyle = P; g.stroke();
-  g.beginPath(); g.moveTo(X(GOAL_W) + 1.8, f - H + 3); g.lineTo(X(GOAL_W) + 1.8, f + 3); g.lineWidth = 2.8; g.strokeStyle = D; g.stroke();
+  // larguero y poste de delante: tubo con sombra a un lado y brillo al otro
+  tube([[B, BT], [GOAL_W, T], [GOAL_W, f + 3]], 11, P);
+  g.beginPath(); g.moveTo(B + 4, BT + 1.2); g.lineTo(GOAL_W - 3, T + 1.4); g.lineWidth = 2.4; g.strokeStyle = D; g.stroke();
+  g.beginPath(); g.moveTo(GOAL_W - 2.6, T + 7); g.lineTo(GOAL_W - 2.6, f); g.moveTo(B + 3, BT - 2.6); g.lineTo(GOAL_W - 6, T - 2.4); g.lineWidth = 2.6; g.strokeStyle = L; g.stroke();
+  g.beginPath(); g.moveTo(GOAL_W + 3, T + 5); g.lineTo(GOAL_W + 3, f + 2); g.lineWidth = 3; g.strokeStyle = D; g.stroke();
+  g.beginPath(); g.arc(GOAL_W, T, 7.6, 0, TAU); g.fillStyle = P; g.fill(); g.lineWidth = 1.7; g.strokeStyle = INK; g.stroke();   // esquina redonda
+  g.beginPath(); g.ellipse(GOAL_W, f + 3, 11, 3.8, 0, 0, TAU); g.fillStyle = D; g.fill(); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke();   // pie del poste
+  g.restore();
 }
 export const fieldLook = id => LOOK[id];

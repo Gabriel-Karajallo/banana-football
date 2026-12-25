@@ -142,11 +142,15 @@ function bodies(m) {
   const tall = 92 * (dy > 0 ? a.scale : b.scale);
   if (Math.abs(dy) >= tall) return;
   const top = dy > 0 ? b : a;
-  if (Math.abs(dy) > tall * .72 && top.vy < 0) { top.vy = 390; ev(m, 'stomp', { x: top.x, y: top.y }); return; }
-  const push = (w - Math.abs(dx)) / 2 * (dx < 0 ? -1 : 1), ma = b.scale / (a.scale + b.scale) * 2, mb = 2 - ma;
-  a.x = clamp(a.x - push * ma, 26, W - 26); b.x = clamp(b.x + push * mb, 26, W - 26);
-  const s = dx < 0 ? -1 : 1, rel = (b.vx - a.vx) * s;
-  if (rel < 0) { const v = (a.vx + b.vx) / 2; a.vx = v; b.vx = v; }
+  if (Math.abs(dy) > tall * .72 && top.vy < 0) {   // caer en la cabeza del otro: rebota y resbala hacia su lado, no se queda encima
+    const low = top === a ? b : a, side = Math.sign(top.x - low.x) || -low.dir;
+    top.vy = 330; top.vx = side * 260; ev(m, 'stomp', { x: top.x, y: top.y }); return; }
+  // Empujar cuesta: quien va contra el otro se lleva casi todo el choque y el que aguanta apenas se mueve.
+  // Si empujan los dos, ninguno gana terreno. El gigante sigue empujando más.
+  const s = dx < 0 ? -1 : 1, ia = Math.max(0, a.vx * s), ib = Math.max(0, -b.vx * s);
+  const wa = (ia + 40) / (ia + ib + 80) * 2 * b.scale / (a.scale + b.scale), wb = 2 - wa, over = (w - Math.abs(dx)) / 2 * s;
+  a.x = clamp(a.x - over * wa, 26, W - 26); b.x = clamp(b.x + over * wb, 26, W - 26);
+  if ((b.vx - a.vx) * s < 0) { const v = (a.vx + b.vx) / 2 * .35; a.vx = v; b.vx = v; }
 }
 
 // ---------- balón ----------
@@ -202,7 +206,10 @@ function moveBall(m, b, dt) {
   }
   if (m.state === 'play' || m.state === 'goal') for (const p of m.p) hitPlayer(m, p, b);
   // Balón atrapado entre los dos: sale hacia arriba
-  if (m.state === 'play' && m.clock - b.touched[0] < .06 && m.clock - b.touched[1] < .06 && Math.abs(m.p[0].x - m.p[1].x) < 110) { b.vy = Math.max(b.vy, rnd(430, 560)); b.vx = rnd(-130, 130); b.touched = [-9, -9]; b.mode = null; }
+  if (m.state === 'play' && m.clock - b.touched[0] < .06 && m.clock - b.touched[1] < .06 && Math.abs(m.p[0].x - m.p[1].x) < 110) {
+    // Balón aplastado entre los dos: sale por encima del que embiste, hacia su propio campo. Empujar a lo bruto no compensa
+    const [p0, p1] = m.p, s0 = Math.max(0, p0.vx * p0.dir), s1 = Math.max(0, p1.vx * p1.dir), bully = s0 > s1 + 40 ? p0 : s1 > s0 + 40 ? p1 : null;
+    b.vy = Math.max(b.vy, rnd(430, 560)); b.vx = bully ? -bully.dir * rnd(170, 260) : rnd(-130, 130); b.touched = [-9, -9]; b.mode = null; }
 }
 function hitPlayer(m, p, b) {
   const s = p.scale, d = b.mode;
@@ -218,9 +225,10 @@ function hitPlayer(m, p, b) {
       touch(m, p, b); ev(m, 'boom', { x: b.x, y: b.y }); return;
     }
     if (p.armed && m.state === 'play') { touch(m, p, b); return superShot(m, p, b); }
-    const vn = (b.vx - p.vx) * nx + (b.vy - p.vy) * ny;
+    // El cuerpo es blando: para el balón y lo deja delante, no lo devuelve como un cañón. De espaldas aún frena más
+    const carry = head ? 1 : p.vx * p.dir < 0 ? .3 : .55, vn = (b.vx - p.vx * carry) * nx + (b.vy - p.vy) * ny;
     if (vn < 0) {
-      const e = head ? (p.vy > 60 ? .95 : .62) : .35;
+      const e = head ? (ny < -.25 ? .15 : p.vy > 60 ? .95 : .62) : .12;   // por debajo de la cabeza (la barbilla) no rebota fuerte
       b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
       if (head && p.vy > 60 && !p.stun) { b.vx += p.dir * 120; b.vy += 50; }
       if (d) b.mode = null;
@@ -312,10 +320,12 @@ function think(m, p, dt) {
   let want;
   if (d < -4 && by < 150) {                         // me ha pasado: volver a por él
     want = bx - 60;
-    if (Math.abs(d) < 75 && by < 60 && bvx > -120) k.jump = true;
+    if (Math.abs(d) < 110 && by < 90 && bvx > -120) k.jump = true;   // saltar por encima en vez de llevárselo hacia su portería
   } else if (px < 560 || Math.abs(px - me) < Math.abs(px - him) + 40 || o.stun || o.ice) want = px - (t > .25 ? 16 : 38);
   else want = clamp(px * .42, 120, 400);                                 // esperar atrás
   if (bvx < -380 && bx > me && bx < 750) want = Math.min(want, clamp(me, 90, 300)); // chute en contra: plantarse
+  const jam = Math.abs(him - me) < 95 && d > -12 && d < 60 && by < 140;   // balón atascado entre los dos
+  if (jam) want = me + 4;                                                 // aguantar el sitio: no ceder terreno
   want = clamp(want, 45, 940);
   const go = want - me;
   if (Math.abs(go) > 14) { const r = go > 0; if (r === p.dir > 0) k.right = true; else k.left = true; }
@@ -325,7 +335,10 @@ function think(m, p, dt) {
   if (bvx < -420 && d > 0 && d < 260 && soon > 90 && soon < 230) k.jump = true;
   if (d > 0 && Math.abs(him - me) < 60 && by > 100 && Math.random() < .5) k.jump = true;
   // chutar
-  if (d > -10 && d + bvx * .05 < reach && by - p.y < 62 + b.r) k.kick = !br.keys.kick;
+  if (jam && by < 110) k.jump = false;   // en el atasco, saltar solo para un balón alto: si no, acaba encima del otro
+  if (jam && !k.jump) k.kick = !br.keys.kick;
+  else if (d > -10 && d + bvx * .05 < reach && by - p.y < 62 + b.r) k.kick = !br.keys.kick;
+  else if (Math.abs(him - me) < 58 && o.vx * -p.dir > 60 && Math.random() < .35) k.kick = !br.keys.kick;   // le aprietan de frente: patada para apartarlo
   if (k.kick && Math.random() < A.miss) k.kick = false;
   // súper
   if (p.charge >= 1 && Math.random() < A.sup * .4) {
