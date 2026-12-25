@@ -12,7 +12,7 @@ const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
 // ---------- navegación, con el botón atrás de Android ----------
 let here = 'home';
-const DRAW = { home: drawHomeUI, quick: drawQuick, modes: drawModes, taquilla: drawTaquilla, upgrade: drawUpgrade, cups: drawCups, locker: drawLocker, goals: drawGoals, settings: drawSettings };
+const DRAW = { home: drawHomeUI, quick: drawQuick, modes: drawModes, taquilla: drawTaquilla, tienda: drawShop, upgrade: drawUpgrade, cups: drawCups, locker: drawLocker, goals: drawGoals, settings: drawSettings };
 function show(id, push = true) {
   for (const s of all('.screen')) s.hidden = s.id !== id; $('home').hidden = id !== 'home' || running(); home.on = id === 'home' && !running(); here = id;
   if (push && id !== 'home') history.pushState({ id, d: (history.state?.d || 0) + 1 }, ''); DRAW[id]();
@@ -23,7 +23,7 @@ const say = (n, v) => { said = true; sfx(n, v); };       // sonido propio de un 
 function enter(id) {
   const q = s => all('#' + id + ' ' + s);
   if (id === 'home') { FX.side(q('nav>*'), 90); FX.rise(q('#mebar>*,#topbar>*'), 40, -14); return; }
-  FX.rise(q('header>*'), 30, -14); FX.rise(q('.opts>*,#rivals>*,.trophy,.panel,.tile,.train,#goalList li,#fields>*,.slot,.tq-coll,#tq-panel .tile,.up-row,.up-s'), 20); FX.side(q('#vs,#stand,#tq-stand,#up-stand'), -80); FX.rise(q('#play'), 0, 30);
+  FX.rise(q('header>*'), 30, -14); FX.rise(q('.opts>*,#rivals>*,.trophy,.panel,.tile,.train,#goalList li,#fields>*,.slot,.tq-coll,#tq-panel .tile,.sh-tabs>*,#sh-grid>*,.up-row,.up-s'), 20); FX.side(q('#vs,#stand,#tq-stand,#up-stand,#sh-stand'), -80); FX.rise(q('#play'), 0, 30);
 }
 addEventListener('popstate', () => { if (running()) { history.pushState({}, ''); askPause(); } else if (!$('modal').hidden && closeable) { say('close'); closeModal(); } else show(history.state?.id || 'home', false); });
 app.addEventListener('click', e => {
@@ -74,7 +74,7 @@ function rival() { return CHARS.find(c => c.id === Q().rival && c.id !== save.he
 function cycle(el, list, kind, key, thumb) {
   const own = [null, ...list.filter(x => owns(kind, x))], i = Math.max(0, own.findIndex(x => x && x.id === Q()[key])), x = own[i];
   const mk = (d, n) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', d < 0 ? 'Anterior' : 'Siguiente'); b.innerHTML = icon(n); b.onclick = () => { say(kind === 'ball' ? 'plop' : 'tick'); const y = own[(i + d + own.length) % own.length]; Q()[key] = y ? y.id : ''; store(); drawQuick(); FX.side([el.children[1]], d * 34); }; return b; };
-  const m = document.createElement('div'), p = document.createElement('p'); p.innerHTML = `<b>${x ? x.name : kind === 'field' ? 'Campo al azar' : 'Balón al azar'}</b><span>${x ? x.text : 'Entre los que tienes'}</span>`; m.append(thumb(x), p); el.replaceChildren(mk(-1, 'back'), m, mk(1, 'next'));
+  const m = document.createElement('div'), p = document.createElement('p'); p.innerHTML = `<small>${icon(kind === 'field' ? 'pitch' : 'ball')}${kind === 'field' ? 'Estadio' : 'Balón'}</small><b>${x ? x.name : kind === 'field' ? 'Campo al azar' : 'Balón al azar'}</b><span>${x ? x.text : 'Entre los que tienes'}</span>`; m.append(thumb(x), p); el.replaceChildren(mk(-1, 'back'), m, mk(1, 'next'));
 }
 const dice = () => pic(52, 36, g => { g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6efdf'; g.fillText('?', 0, 2); });
 function drawQuick() {
@@ -84,7 +84,7 @@ function drawQuick() {
   cycle($('q-field'), FIELDS, 'field', 'field', x => x ? pic(52, 36, g => g.drawImage(fieldPic(x.id), -32, -18, 64, 36)) : dice());
   cycle($('q-ball'), BALLS, 'ball', 'ball', x => x ? pic(52, 36, g => drawBall(g, x.id, Math.min(16, x.r * .8), -.3, 1)) : dice());
   const r = rival(), list = [null, ...CHARS.filter(c => c.id !== save.hero)];
-  $('rivals').replaceChildren(...list.map(c => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', c === r); b.setAttribute('aria-label', c ? c.name : 'Rival al azar'); b.style.setProperty('--c', c ? c.bg : '#f6efdf'); if (c) b.append(headPic(c, 'nada', 64)); else b.textContent = '?'; b.onclick = () => { q.rival = c ? c.id : ''; say('hero', CHARS.indexOf(c) + 1); store(); vsT = T; drawQuick(); FX.bump($('rivals').querySelector('[aria-pressed=true]'), 1.12); }; return b; }));
+  $('rivals').replaceChildren(...list.map(c => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', c === r); b.setAttribute('aria-label', c ? c.name : 'Rival al azar'); b.style.setProperty('--c', c ? c.bg : '#f6efdf'); if (c) b.append(headPic(c, 'nada', 64)); else { b.textContent = '?'; b.className = 'any'; } if (c === r && c) b.insertAdjacentHTML('beforeend', `<i class="ok">${icon('check')}</i>`); b.onclick = () => { q.rival = c ? c.id : ''; say('hero', CHARS.indexOf(c) + 1); store(); vsT = T; drawQuick(); FX.bump($('rivals').querySelector('[aria-pressed=true]'), 1.12); }; return b; }));
 }
 $('q-extras').onclick = () => { Q().extras = !Q().extras; say(Q().extras ? 'on' : 'off'); store(); drawQuick(); };
 const any = l => l[Math.random() * l.length | 0];
@@ -287,7 +287,7 @@ function drawLocker() {
     b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>${k === 'boots' && plusText(x.plus) ? `<small>${x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus)}</small>` : ''}${own ? (shop ? '<em>Tuyo</em>' : '') : `<em>${coin}${x.price}</em>`}`);
     b.onclick = () => { if (shop) trying = x; else { trying = null; wear(k, x.id); } say(WEAR[k]); hop(); drawLocker(); picked(); }; return b;
   }));
-  if (!shop && items.length < LISTS[k].length) { const m = document.createElement('button'); m.type = 'button'; m.className = 'tile more'; m.innerHTML = '<b>+</b><span>Más en la Tienda</span>'; m.onclick = () => { shop = true; trying = null; drawLocker(); FX.rise(G.children, 12); }; G.append(m); }
+  if (!shop && items.length < LISTS[k].length) { const m = document.createElement('button'); m.type = 'button'; m.className = 'tile more'; m.innerHTML = '<b>+</b><span>Más en la Tienda</span>'; m.onclick = () => openShop(k); G.append(m); }
   const x = trying || by(LISTS[k], cur); b1.textContent = x.name; s1.textContent = k === 'boots' ? (x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus) || 'Sin mejoras') : x.text || c.name;
   if (trying && has(k, trying)) s1.textContent = k === 'super' ? 'Ya es tuya: elígela en Mejorar jugador' : 'Ya es tuyo: póntelo en la Taquilla';
   else if (trying) { const b = $('buy'); b.hidden = false; b.innerHTML = `Comprar por ${trying.price} ${coin}`; }
@@ -308,18 +308,48 @@ function drawStage() {
   if (ball) { const B = by(BALLS, ball), q = (T * 1.1) % 1; g.save(); g.translate(w / 2 + 48, h - room - B.r * big - Math.sin(q * Math.PI) * 90 * big * B.bounce); g.scale(big, big); drawBall(g, ball, B.r, T * 2, T); g.restore(); }
 }
 let vsT = 0;
+// Como un cartel de partido: estadio de fondo, cada jugador en su pedestal (azul tú, rojo el rival) y un VS con rayo en medio
+const VSBG = new Image(); VSBG.src = 'img/estadio.webp';
+function pedestal(g, x, y, rx, col, name, fs) {
+  const ry = rx * .24, d = rx * .26;
+  const glow = g.createRadialGradient(x, y, 0, x, y, rx * 1.7); glow.addColorStop(0, col + '88'); glow.addColorStop(1, col + '00'); g.fillStyle = glow; g.fillRect(x - rx * 1.7, y - rx, rx * 3.4, rx * 2);
+  const side = g.createLinearGradient(x - rx, 0, x + rx, 0); side.addColorStop(0, shade(col, -.75)); side.addColorStop(.5, shade(col, -.4)); side.addColorStop(1, shade(col, -.75));
+  g.fillStyle = side; g.beginPath(); g.ellipse(x, y + d, rx, ry, 0, 0, Math.PI); g.lineTo(x - rx, y); g.ellipse(x, y, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill();
+  g.strokeStyle = col; g.lineWidth = Math.max(1.5, rx * .03); g.beginPath(); g.ellipse(x, y + d, rx, ry, 0, 0, Math.PI); g.stroke();
+  const top = g.createRadialGradient(x, y, 0, x, y, rx); top.addColorStop(0, shade(col, -.2)); top.addColorStop(1, shade(col, -.6)); g.fillStyle = top; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+  g.save(); g.shadowColor = col; g.shadowBlur = rx * .25; g.strokeStyle = shade(col, .55); g.lineWidth = Math.max(2, rx * .045); g.beginPath(); g.ellipse(x, y, rx * .82, ry * .8, 0, 0, 7); g.stroke(); g.restore();
+  g.save(); g.font = `900 ${fs}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = fs * .2; g.strokeStyle = '#16112b'; g.strokeText(name, x, y + d * .55 + ry * .6, rx * 1.7); g.fillStyle = '#fff'; g.fillText(name, x, y + d * .55 + ry * .6, rx * 1.7); g.restore();
+}
+function chip(g, t, x, y, s, col) {
+  g.save(); g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; const w = g.measureText(t).width + s * 1.4, h = s * 1.7;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h * .3); g.fillStyle = shade(col, -.7, .85); g.fill(); g.lineWidth = 1.5; g.strokeStyle = col; g.stroke();
+  g.fillStyle = shade(col, .45); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 1); g.restore();
+}
 function drawVs() {
-  const f = fit($('vs')); if (!f) return; const [g, w, h] = f, me = hero(), r = rival(), mine = lookOf(me), k = Math.min(h / 164, w / 230), q = Math.min(1, (T - vsT) * 3.5), e = FX.lively() ? (1 - q) ** 3 : 0;
-  if (FX.lively()) for (const [x, c] of [[.27, me], [.73, r]]) { g.save(); g.translate(w * x, h * .5); g.rotate(T * .15 * (x < .5 ? 1 : -1)); g.globalAlpha = .16; g.fillStyle = c ? c.bg : '#6a5cae'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; g.moveTo(0, 0); g.lineTo(Math.cos(a - .14) * h * .5, Math.sin(a - .14) * h * .5); g.lineTo(Math.cos(a + .14) * h * .5, Math.sin(a + .14) * h * .5); } g.fill(); g.restore(); }
-  for (const [x, c, L, fl] of [[w * .27, me, mine, false], [w * .73, r, r && D.rivalLook(r, mine), true]]) {
-    g.fillStyle = INK; g.globalAlpha = .25; g.beginPath(); g.ellipse(x, h - 24, 34 * k, 6 * k, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-    if (c) { g.save(); g.translate(x + (fl ? e * w * .5 : 0), h - 25); g.scale(k, k); drawPlayer(g, c, L, { t: T + (fl ? 1 : 0), flip: fl }); g.restore(); } else text(g, '?', x, h * .5, 90 * k, '#f6efdf');
-    text(g, c ? c.name : 'Al azar', x, h - 10, 18, '#f6efdf');
+  const f = fit($('vs')); if (!f) return; const [g, w, h] = f, me = hero(), r = rival(), mine = lookOf(me), live = FX.lively(), q = Math.min(1, (T - vsT) * 3.5), e = live ? (1 - q) ** 3 : 0;
+  if (VSBG.complete && VSBG.naturalWidth) { const k = Math.max(w / VSBG.naturalWidth, h / VSBG.naturalHeight); g.drawImage(VSBG, (w - VSBG.naturalWidth * k) / 2, (h - VSBG.naturalHeight * k) / 2, VSBG.naturalWidth * k, VSBG.naturalHeight * k); }
+  else { g.fillStyle = '#231c42'; g.fillRect(0, 0, w, h); }
+  g.fillStyle = '#16112b73'; g.fillRect(0, 0, w, h);
+  for (const [x, col] of [[0, '#2f7dff'], [w, '#ff3b4e']]) { const t = g.createRadialGradient(x, h * .55, 0, x, h * .55, w * .7); t.addColorStop(0, col + '59'); t.addColorStop(1, col + '00'); g.fillStyle = t; g.fillRect(0, 0, w, h); }
+  const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#16112b99'); v.addColorStop(.3, '#16112b00'); v.addColorStop(.85, '#16112b00'); v.addColorStop(1, '#16112baa'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  const k = Math.min((h - 64) / 150, w / 240), floor = h - Math.max(34, 30 * k + 14), fs = Math.max(13, Math.min(26, 17 * k));
+  for (const [x, c, L, fl, col, lab] of [[w * .26, me, mine, false, '#3fa0ff', 'TU JUGADOR'], [w * .74, r, r && D.rivalLook(r, mine), true, '#ff4a5a', 'RIVAL']]) {
+    const cone = g.createLinearGradient(0, 0, 0, floor); cone.addColorStop(0, '#ffffff30'); cone.addColorStop(1, col + '1a'); g.fillStyle = cone; g.beginPath(); g.moveTo(x - 18 * k, 0); g.lineTo(x + 18 * k, 0); g.lineTo(x + 60 * k, floor); g.lineTo(x - 60 * k, floor); g.fill();
+    pedestal(g, x, floor, 62 * k, col, c ? c.name.toUpperCase() : 'AL AZAR', fs);
+    if (c) { g.save(); g.translate(x + (fl ? e * w * .5 : 0), floor + 2 * k); g.scale(k, k); drawPlayer(g, c, L, { t: T + (fl ? 1 : 0), flip: fl }); g.restore(); }
+    else { g.save(); g.translate(x, floor - 70 * k); g.font = `900 ${96 * k}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6efdf'; g.shadowColor = col; g.shadowBlur = 20; g.fillText('?', 0, 0); g.restore(); }
+    chip(g, lab, x, Math.max(10, 11 * k) * 1.4, Math.max(10, 11 * k), col);
   }
-  text(g, 'VS', w / 2, h * .45, 34 * k * (1 + e * .9 + (FX.lively() ? Math.sin(T * 4) * .04 : 0)), '#d1de2f');
+  // rayo y VS dorado
+  const cx = w / 2, cy = h * .46, s = 46 * k * (1 + e * .9 + (live ? Math.sin(T * 4) * .04 : 0)), fl = live ? (Math.sin(T * 9) > .6 ? 1 : .55) : .8;
+  g.save(); g.globalAlpha = fl; g.lineJoin = 'round'; g.shadowColor = '#7fe8ff'; g.shadowBlur = 18; const Z = [[.22, -1.2], [-.32, .16], [0, .16], [-.22, 1.2], [.36, -.16], [.04, -.16]];
+  g.beginPath(); for (const [a, b] of Z) g.lineTo(cx + a * s * 1.9, cy + b * s * 1.3); g.closePath(); g.fillStyle = '#3fd2ff'; g.fill(); g.lineWidth = s * .05; g.strokeStyle = '#e8fbff'; g.stroke(); g.restore();
+  g.save(); g.font = `italic 900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = s * .16; g.strokeStyle = '#3b1d06'; g.strokeText('VS', cx, cy); const gd = g.createLinearGradient(0, cy - s / 2, 0, cy + s / 2); gd.addColorStop(0, '#fff3a6'); gd.addColorStop(.5, '#ffc93a'); gd.addColorStop(1, '#d8801a'); g.fillStyle = gd; g.fillText('VS', cx, cy); g.restore();
+  if (live) for (let i = 0; i < 12; i++) { const s2 = .5 + (i * .29) % .5, x = (i * 97.3 + Math.sin(T * .7 + i) * 18) % w, y = (i * 53.1 + T * 20 * s2) % (h + 30) - 15, a = T * (1.4 + i % 3) + i; g.globalAlpha = .75; g.fillStyle = i % 3 ? '#ffd23f' : '#fff6c2'; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, Math.abs(Math.cos(a * 1.3)) + .15); g.fillRect(-4, -2, 8, 4); g.restore(); } g.globalAlpha = 1;
 }
 function text(g, t, x, y, s, c) { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.fillStyle = c; g.fillText(t, x, y); }
-let lastT = 0; (function loop(now = 0) { requestAnimationFrame(loop); T += Math.min(.05, (now - lastT) / 1000); lastT = now; if (running()) return; if (here === 'locker') drawStage(); if (here === 'taquilla') drawTq(); if (here === 'upgrade') drawUp(); if (here === 'quick') drawVs(); if (here === 'home' && save.picked) drawHomeCard(); })();
+let lastT = 0; (function loop(now = 0) { requestAnimationFrame(loop); T += Math.min(.05, (now - lastT) / 1000); lastT = now; if (running()) return; if (here === 'locker') drawStage(); if (here === 'taquilla') drawTq(); if (here === 'tienda') drawSh(); if (here === 'upgrade') drawUp(); if (here === 'quick') drawVs(); if (here === 'home' && save.picked) drawHomeCard(); })();
 
 // ---------- taquilla ----------
 // Como en las taquillas de los juegos de móvil: el jugador en un escenario a la izquierda y sus ranuras de equipamiento a la derecha.
@@ -384,17 +414,17 @@ function drawTaquilla() {
       if (!own) b.classList.remove('shine'); b.setAttribute('aria-pressed', on); b.append(thumbFor(k, x));
       b.insertAdjacentHTML('beforeend', `<footer><b>${x.name}</b><em>${own ? rn : `${icon('lock')}${x.price}`}</em></footer>${on ? `<i class="on">${icon('check')}</i>` : ''}`);
       b.onclick = () => {
-        if (!own) { shop = true; tab = k; sub = 'kit'; trying = x; return show('locker'); }   // lo que falta se compra en la Tienda
+        if (!own) return openShop(k, x);   // lo que falta se compra en la Tienda
         if (on) return; wear(k, x.id); say(WEAR[k]); hop(); tq.eqT = T; FX.sparks(...touchAt, 14, [rc, '#f6efdf']); drawTaquilla(); FX.bump(P.querySelector('.tq-item[aria-pressed=true]'), 1.1);
       }; return b;
     }));
   }
   P.replaceChildren(...[head, subs, G].filter(Boolean));
 }
-function drawTq() {
-  const f = fit($('tq-stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = lookOf(c), v = tq.view, live = FX.lively();
+function drawTq(id = 'tq-stage', v = tq.view, L = lookOf(hero()), field = save.field, ball = save.ball, room = 98) {
+  const f = fit($(id)); if (!f) return; const [g, w, h] = f, c = hero(), live = FX.lively();
   if (v === 'heroes') return drawCard(g, w, h, c, L, { room: 58, up: Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14 });   // en Jugadores se ve su carta
-  if (v === 'field') { const t = fieldPic(save.field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); g.fillStyle = '#231c4240'; g.fillRect(0, 0, w, h); }
+  if (v === 'field') { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); g.fillStyle = '#231c4240'; g.fillRect(0, 0, w, h); }
   else {
     const r = g.createRadialGradient(w / 2, h * .4, 0, w / 2, h * .4, Math.max(w, h) * .8); r.addColorStop(0, shade(c.bg, .22)); r.addColorStop(.5, shade(c.bg, -.2)); r.addColorStop(1, shade(c.bg, -.68)); g.fillStyle = r; g.fillRect(0, 0, w, h);
     if (live) { g.save(); g.translate(w / 2, h * .4); g.rotate(T * .1); g.globalAlpha = .08; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; g.moveTo(0, 0); g.lineTo(Math.cos(a - .09) * h * 1.4, Math.sin(a - .09) * h * 1.4); g.lineTo(Math.cos(a + .09) * h * 1.4, Math.sin(a + .09) * h * 1.4); } g.fill(); g.restore(); }
@@ -404,7 +434,7 @@ function drawTq() {
     g.globalAlpha = .8; g.fillStyle = i % 4 ? '#ffd23f' : '#fff6c2'; g.save(); g.translate(x, y); g.rotate(a); g.scale(1, Math.abs(Math.cos(a * 1.3)) + .15); g.fillRect(-4, -2, 8, 4); g.restore();
     const k = Math.max(0, Math.sin(T * 1.7 + i * 2.3)); if (k > .05) { g.globalAlpha = k; g.fillStyle = '#fff6c2'; twinkle(g, (i * 61.7 + 23) % w, (i * 37.9) % (h * .7) + 12, 1.5 + (i % 3)); g.fill(); }
   } g.globalAlpha = 1;
-  const floor = h - 98, big = Math.min((floor - 20) / 146, w / 112);
+  const floor = h - room, big = Math.min((floor - 20) / 146, w / 112, 2.6);
   const cone = g.createLinearGradient(0, 0, 0, floor); cone.addColorStop(0, '#ffffff38'); cone.addColorStop(1, '#ffffff05'); g.fillStyle = cone; g.beginPath(); g.moveTo(w * .4, 0); g.lineTo(w * .6, 0); g.lineTo(w / 2 + 62 * big, floor); g.lineTo(w / 2 - 62 * big, floor); g.fill();
   // plataforma con aro dorado; al ponerse algo suelta una onda
   const rx = 58 * big, ry = 13 * big, ped = g.createLinearGradient(w / 2 - rx, 0, w / 2 + rx, 0); ped.addColorStop(0, '#7a4a12'); ped.addColorStop(.3, '#e0a63a'); ped.addColorStop(.55, '#ffe58a'); ped.addColorStop(1, '#8a5a1a');
@@ -419,7 +449,46 @@ function drawTq() {
   const q = Math.min(1, (T - tq.swapT) * 3.4), e = (1 - q) ** 3, x = w / 2 + tq.dir * e * w * .75, up = Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14;
   g.save(); g.translate(x, floor); g.scale(big, big); g.fillStyle = INK; g.globalAlpha = .3; g.beginPath(); g.ellipse(0, 1, 30, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 - e * .6; g.translate(0, -up);
   drawPlayer(g, c, L, { t: T, dance: v === 'dance' ? L.dance : null, kick: v === 'boots' && T % 2.2 < .3 ? (T % 2.2) / .3 : 0 }); g.restore();
-  if (v === 'ball') { const B = by(BALLS, save.ball), b = (T * 1.1) % 1; g.save(); g.translate(x + 50 * big, floor - B.r * big - Math.sin(b * Math.PI) * 80 * big * B.bounce); g.scale(big, big); drawBall(g, save.ball, B.r, T * 2, T); g.restore(); }
+  if (v === 'ball') { const B = by(BALLS, ball), b = (T * 1.1) % 1; g.save(); g.translate(x + 50 * big, floor - B.r * big - Math.sin(b * Math.PI) * 80 * big * B.bounce); g.scale(big, big); drawBall(g, ball, B.r, T * 2, T); g.restore(); }
+}
+
+// ---------- tienda ----------
+// Mismo escenario que la Taquilla: tocas algo y te lo pruebas en el pedestal; abajo el precio y el botón de comprar.
+const SHOP = [...SLOTS, ['super', 'Súper']], SH_ICON = { ...SLOT_ICON, super: 'up' };
+const sh = { k: 'kit', x: null };
+function openShop(k = 'kit', x = null) { sh.k = k; sh.x = x; show('tienda'); }
+function drawShop() {
+  wallet(); const c = hero(), k = sh.k, P = $('sh-panel');
+  const tabs = mk('div', 'sh-tabs'); tabs.setAttribute('role', 'group');
+  tabs.append(...SHOP.map(([id, n]) => { const b = mk('button', '', `${icon(SH_ICON[id])}<span>${n}</span>`); b.setAttribute('aria-pressed', id === k); b.setAttribute('aria-label', n);
+    b.onclick = () => { if (id === k) return; sh.k = id; sh.x = null; say('tab'); drawShop(); $('sh-grid').scrollTop = 0; FX.rise(all('#sh-grid>*'), 12, 18); }; return b; }));
+  const list = LISTS[k], left = list.filter(x => !has(k, x)), G = mk('div', 'tq-grid' + (k === 'field' ? ' wide' : '')); G.id = 'sh-grid';
+  if (!sh.x) sh.x = left[0] || by(list, worn(k));
+  G.append(...[...left, ...list.filter(x => has(k, x))].map(x => {
+    const own = has(k, x), b = mk('button', 'tq-item' + (own ? ' got' : ''), '<i class="halo"></i>'), rn = paintRarity(b, x); b.setAttribute('aria-pressed', sh.x === x); b.append(thumbFor(k, x));
+    b.insertAdjacentHTML('beforeend', `<footer><b>${x.name}</b><em>${own ? `${icon('check')}Tuyo` : `${coin}${x.price}`}</em></footer>`);
+    b.onclick = () => { if (sh.x === x) return; sh.x = x; say(WEAR[k]); hop(); tq.eqT = T; FX.sparks(...touchAt, 12, [rarity(x)[2], '#f6efdf']); drawShop(); FX.bump($('sh-grid').querySelector('[aria-pressed=true]'), 1.08); }; return b;
+  }));
+  const keep = $('sh-grid')?.scrollTop || 0; P.replaceChildren(tabs, G); G.scrollTop = keep;
+  // cartel de abajo: nombre, rareza, qué hace y el botón
+  const x = sh.x, own = has(k, x), [, rn, rc] = rarity(x), B = $('sh-buy');
+  $('sh-name').textContent = x.name; const r = $('sh-rare'); r.textContent = rn; r.style.setProperty('--q', rc);
+  $('sh-sub').textContent = k === 'boots' ? (x.plus.every(v => v === 2) ? '+2 en todo' : plusText(x.plus) || 'Sin mejoras') : k === 'super' ? x.text || '' : SHOP.find(s => s[0] === k)[1];
+  const on = own && worn(k) === x.id; B.className = 'main' + (own ? ' owned' : save.coins < x.price ? ' poor' : '');
+  B.innerHTML = !own ? `Comprar <i class="coin"></i>${x.price}` : on ? `${icon('check')}Lo llevas puesto` : k === 'super' ? 'Usar con ' + c.name : 'Ponérmelo';
+  B.disabled = on;
+}
+$('sh-buy').onclick = () => {
+  const k = sh.k, x = sh.x; if (!x) return;
+  if (!has(k, x)) { if (!pay(x.price)) return; save.owned.push(k + ':' + x.id); store(); sfx(WEAR[k]); FX.confetti(45, .5); goalsCheck(); toast(`¡${x.name} es tuyo!`); }
+  else say(WEAR[k]);
+  wear(k, x.id); hop(); tq.eqT = T; drawShop(); FX.bump($('sh-buy'), 1.08);
+};
+function drawSh() {
+  const c = hero(), k = sh.k, x = sh.x; let L = lookOf(c), field = save.field, ball = save.ball;
+  if (x && ['kit', 'boots', 'extra', 'dance'].includes(k)) L = D.dress({ ...D.rawLook(c), [k]: x.id });
+  if (x && k === 'field') field = x.id; if (x && k === 'ball') ball = x.id;
+  drawTq('sh-stage', k, L, field, ball, 128);
 }
 
 // ---------- mejorar jugador ----------
@@ -461,7 +530,7 @@ function drawUpgrade() {
   row.append(...LISTS.super.map(x => {
     const own = D.ownsSup(c, x.id), on = x.id === cur, b = mk('button', 'up-s' + (own ? '' : ' locked'), `${own ? '' : `<em>${icon('lock')}${x.price}</em>`}${on ? `<i class="on">${icon('check')}</i>` : ''}`);
     b.style.setProperty('--c', x.col); b.setAttribute('aria-label', x.name); b.setAttribute('aria-pressed', on); b.prepend(supPic(x));
-    b.onclick = () => { if (!own) { shop = true; tab = 'super'; sub = 'kit'; trying = x; return show('locker'); } if (on) return; save.sup[c.id] = x.id; store(); sfx('train'); hop(); drawUpgrade(); FX.bump(P.querySelector('.up-s[aria-pressed=true]'), 1.15); FX.sparks(...touchAt, 14, [x.col, '#f6efdf']); };
+    b.onclick = () => { if (!own) return openShop('super', x); if (on) return; save.sup[c.id] = x.id; store(); sfx('train'); hop(); drawUpgrade(); FX.bump(P.querySelector('.up-s[aria-pressed=true]'), 1.15); FX.sparks(...touchAt, 14, [x.col, '#f6efdf']); };
     return b;
   }));
   box.append(row, mk('p', 'up-info', `<b style="--c:${S.col}">${S.name}${cur === c.sup ? '<small>La suya de siempre</small>' : ''}</b><span>${S.text}</span>`));

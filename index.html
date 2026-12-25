@@ -63,7 +63,7 @@
     <button id="choose" class="big play" type="button" data-go="locker" data-tab="hero" hidden>Elegir jugador</button>
     <button class="big play" type="button" data-go="quick">Partido rápido<small>Elige rival y a jugar</small><img class="deco" src="img/ball.webp" alt="" draggable="false"></button>
     <button class="big cup" type="button" data-go="modes">Modos de juego<small id="cupNote"></small><img class="deco" src="img/cup.webp" alt="" draggable="false"></button>
-    <div class="pair"><button class="big dress" type="button" data-go="taquilla">Taquilla<img class="deco" src="img/shirt.webp" alt="" draggable="false"></button><button class="big shop" type="button" data-go="locker" data-tab="kit" data-shop>Tienda<img class="deco" src="img/bag.webp" alt="" draggable="false"></button></div></nav>
+    <div class="pair"><button class="big dress" type="button" data-go="taquilla">Taquilla<img class="deco" src="img/shirt.webp" alt="" draggable="false"></button><button class="big shop" type="button" data-go="tienda">Tienda<img class="deco" src="img/bag.webp" alt="" draggable="false"></button></div></nav>
 </main>
 
 <section id="quick" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Partido rápido</h2></header>
@@ -71,7 +71,7 @@
   <div class="opts"><div class="seg" id="q-level" role="group" aria-label="Dificultad"></div>
     <div class="pick" id="q-field"></div><div class="pick" id="q-ball"></div>
     <div class="two"><div class="seg" id="q-time" role="group" aria-label="Duración"></div><button id="q-extras" class="toggle" type="button">Sorpresas</button></div></div></div>
-  <footer><div id="rivals" role="group" aria-label="Rival"></div><button id="play" class="main" type="button">Jugar</button></footer></section>
+  <footer><div id="rivals" role="group" aria-label="Rival"></div><button id="play" class="main" type="button">¡Jugar!<img src="img/ball.webp" alt="" draggable="false"></button></footer></section>
 
 <section id="modes" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Modos de juego</h2></header><div id="modeBody"></div></section>
 
@@ -84,6 +84,11 @@
     <button id="tq-up" class="main" type="button" data-go="upgrade">Mejorar jugador</button>
     <div id="tq-plate" aria-live="polite"><b id="tq-ovr"></b><p><b id="tq-name"></b><span id="tq-sub"></span></p></div></div>
   <div id="tq-panel"></div></div></section>
+
+<section id="tienda" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Tienda</h2><span class="purse"><i class="coin"></i><b class="coins"></b></span></header>
+  <div class="cols"><div id="sh-stand"><canvas id="sh-stage" aria-hidden="true"></canvas>
+    <div id="sh-plate" aria-live="polite"><p><b id="sh-name"></b><span id="sh-sub"></span></p><em id="sh-rare"></em></div><button id="sh-buy" class="main" type="button"></button></div>
+  <div id="sh-panel"></div></div></section>
 
 <section id="upgrade" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Mejorar jugador</h2><span class="purse"><i class="coin"></i><b class="coins"></b></span></header>
   <div class="cols"><div id="up-stand"><canvas id="up-stage" aria-hidden="true"></canvas><button id="up-prev" class="tq-arrow" type="button" aria-label="Jugador anterior"><svg><use href="#i-back"/></svg></button><button id="up-next" class="tq-arrow" type="button" aria-label="Jugador siguiente"><svg><use href="#i-next"/></svg></button></div>
