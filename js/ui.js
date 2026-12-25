@@ -195,21 +195,72 @@ function thumbFor(k, x) {
 // La primera vez se entra solo a elegir: se toca una cara y se confirma
 let choice = null;
 const WEAR = { kit: 'cloth', boots: 'lace', extra: 'plop', dance: 'whoop', ball: 'roll', field: 'place' };
-const picked = () => FX.bump($('grid').querySelector('[aria-pressed=true],.see'), 1.08);
+// Cartas tipo FIFA: estadísticas ya con botas y entrenamiento, en escala 44–99. La posición sale de su mejor estadística
+const rating = n => Math.min(99, Math.round(40 + n * 4)), ROLE = ['EXT', 'DFC', 'DC'], ABBR = STATS.map(n => n.slice(0, 3).toUpperCase());
+function cardStats(x, L = lookOf(x)) { const v = D.totalStats(x, L, trainOf(x)).map(rating); return { v, ovr: Math.round(v.reduce((a, b) => a + b) / v.length), pos: ROLE[v.indexOf(Math.max(...v))] }; }
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114 > 140; };
+const shade = (hex, k, a = 1) => { const n = parseInt(hex.slice(1), 16), f = v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return `rgba(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)},${a})`; };
+function txt(g, t, x, y, s, col, align = 'center', max = 0) { g.font = `900 ${s}px "Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; if (max) g.fillText(t, x, y, max); else g.fillText(t, x, y); }
+function cardPath(g, x, y, w, h) {   // esquinas de arriba con muesca y punta suave abajo
+  const n = w * .11; g.beginPath(); g.moveTo(x + n, y); g.lineTo(x + w - n, y); g.quadraticCurveTo(x + w - n * .85, y + n * .85, x + w, y + n);
+  g.lineTo(x + w, y + h * .8); g.bezierCurveTo(x + w, y + h * .9, x + w * .62, y + h * .93, x + w / 2, y + h);
+  g.bezierCurveTo(x + w * .38, y + h * .93, x, y + h * .9, x, y + h * .8); g.lineTo(x, y + n); g.quadraticCurveTo(x + n * .85, y + n * .85, x + n, y); g.closePath();
+}
+// Mide lo que ocupa de verdad la cabeza y los hombros (con gorros, cintas o gafas) para encajarlo sin pisar la media ni el nombre
+const busts = new Map();
+function bustBox(c, L) {
+  const key = c.id + JSON.stringify(L); if (busts.has(key)) return busts.get(key);
+  const W = 320, H = 240, cv = canvas(W, H), g = cv.getContext('2d'); g.translate(W / 2, H - 20); drawPlayer(g, c, L, { t: 0 });
+  const d = g.getImageData(0, 0, W, H).data; let top = -1, l = W, r = 0;
+  for (let y = 0; y < H && top < 0; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { top = y; break; }
+  if (top < 0) return { top: -150, l: -45, r: 45 };
+  for (let y = top; y < Math.min(H, top + 84); y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < l) l = x; if (x > r) r = x; }
+  const b = { top: top - (H - 20), l: l - W / 2, r: r + 1 - W / 2 }; busts.set(key, b); return b;
+}
+// Carta tipo FIFA. mini: la de la rejilla, sin fondo ni dorsal y con letra más grande para que se lea
+function drawCard(g, w, h, c, L, { room = 0, up = 0, mini = false, t = T } = {}) {
+  const { v, ovr, pos } = cardStats(c, L), ink = isLight(c.bg) ? INK : '#f6efdf', soft = isLight(c.bg) ? '#23141fb3' : '#f6efdfc0', live = !mini && FX.lively();
+  if (!mini) { g.fillStyle = shade(c.bg, -.55); g.fillRect(0, 0, w, h); }
+  if (live) { g.save(); g.translate(w / 2, h * .45); g.rotate(T * .12); g.globalAlpha = .1; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.moveTo(0, 0); g.lineTo(Math.cos(a - .1) * h, Math.sin(a - .1) * h); g.lineTo(Math.cos(a + .1) * h, Math.sin(a + .1) * h); } g.fill(); g.restore(); }
+  const pad = mini ? 2 : 6, q = mini ? 1 : Math.min(1, (T - hopT) * 3), pop = 1 + Math.sin(q * Math.PI) * .04;
+  const ch = Math.min(h - room - pad * 2, (w - pad * 2) / .72) * pop, cw = ch * .72, x = (w - cw) / 2, y = pad + (h - room - pad * 2 - ch) / 2;
+  g.save(); g.shadowColor = '#0008'; g.shadowBlur = mini ? 6 : 18; g.shadowOffsetY = mini ? 2 : 6; cardPath(g, x, y, cw, ch); const bg = g.createLinearGradient(x, y, x + cw * .4, y + ch); bg.addColorStop(0, shade(c.bg, .45)); bg.addColorStop(.45, c.bg); bg.addColorStop(1, shade(c.bg, -.3)); g.fillStyle = bg; g.fill(); g.restore();
+  g.save(); cardPath(g, x, y, cw, ch); g.clip();
+  g.fillStyle = '#ffffff22'; for (const [a, b] of [[.55, .2], [.78, .43], [.92, .57]]) { g.beginPath(); g.moveTo(x + cw * a, y); g.lineTo(x + cw * (a + .1), y); g.lineTo(x + cw * (b + .1), y + ch * .62); g.lineTo(x + cw * b, y + ch * .62); g.fill(); }
+  // hueco del busto: a la derecha de la columna de la media y por encima del nombre
+  const B = bustBox(c, L), zx = x + cw * .32, zw = cw * .64, zy = y + ch * .06, zh = ch * .56, s = Math.min(zw / (B.r - B.l), zh / 92);
+  g.save(); g.translate(zx + zw / 2 - (B.l + B.r) / 2 * s, zy - B.top * s - up * s); g.scale(s, s); drawPlayer(g, c, L, { t }); g.restore();
+  const low = g.createLinearGradient(0, y + ch * .54, 0, y + ch * .63); low.addColorStop(0, shade(c.bg, -.12, 0)); low.addColorStop(1, shade(c.bg, -.12)); g.fillStyle = low; g.fillRect(x, y + ch * .54, cw, ch * .5);
+  if (live) { const p = (T % 5) / 1.1; if (p < 1) { g.fillStyle = '#ffffff40'; g.beginPath(); const sx = x - cw * .4 + p * cw * 1.8; g.moveTo(sx, y); g.lineTo(sx + cw * .14, y); g.lineTo(sx - cw * .16, y + ch); g.lineTo(sx - cw * .3, y + ch); g.fill(); } }
+  g.restore();
+  const rim = g.createLinearGradient(x, y, x + cw, y + ch); rim.addColorStop(0, '#fff6c2'); rim.addColorStop(.5, '#e0a63a'); rim.addColorStop(1, '#fff6c2');
+  g.lineJoin = 'round'; cardPath(g, x, y, cw, ch); g.lineWidth = Math.max(mini ? 1.5 : 3, ch * .014); g.strokeStyle = rim; g.stroke();
+  g.save(); g.translate(x + cw / 2, y + ch / 2); g.scale(.93, .95); g.translate(-x - cw / 2, -y - ch / 2); cardPath(g, x, y, cw, ch); g.restore(); g.lineWidth = 1; g.strokeStyle = '#ffffff55'; g.stroke();
+  const lx = x + cw * .18, k = mini ? 1.25 : 1, line = Math.max(1, ch * .006);
+  g.save(); if (ink !== INK) { g.shadowColor = '#23141f99'; g.shadowBlur = Math.max(2, ch * .015); g.shadowOffsetY = 1; }   // el texto claro necesita sombra sobre la parte alta, más clara
+  txt(g, ovr, lx, y + ch * .155, ch * .14 * k, ink, 'center', cw * .28); txt(g, pos, lx, y + ch * (mini ? .26 : .245), ch * .058 * k, ink, 'center', cw * .28);
+  g.fillStyle = soft; g.fillRect(lx - cw * .08, y + ch * (mini ? .305 : .285), cw * .16, line);
+  if (!mini) { g.beginPath(); g.arc(lx, y + ch * .34, ch * .036, 0, 7); g.fillStyle = INK; g.fill(); txt(g, L.num, lx, y + ch * .343, ch * .04, '#f6efdf'); }
+  const Y = mini ? [.66, .715, .765, .84, .74, .14] : [.69, .75, .795, .855, .775, .1];   // nombre, raya, etiquetas, números, separadores y su alto
+  txt(g, c.name.toUpperCase(), x + cw / 2, y + ch * Y[0], ch * (mini ? .095 : .085), ink, 'center', cw * .84);
+  g.fillStyle = soft; g.fillRect(x + cw * .18, y + ch * Y[1], cw * .64, line);
+  ABBR.forEach((n, i) => { const sx = x + cw * (.27 + i * .23); txt(g, n, sx, y + ch * Y[2], ch * (mini ? .052 : .045), soft, 'center', cw * .2); txt(g, v[i], sx, y + ch * Y[3], ch * (mini ? .085 : .078), ink, 'center', cw * .2); if (i) g.fillRect(sx - cw * .115, y + ch * Y[4], line, ch * Y[5]); });
+  g.restore();
+}
+const cardPic = (x, w = 112, h = 156) => pic(w, h, (g, W, H) => { g.translate(-W / 2, -H / 2); drawCard(g, W, H, x, lookOf(x), { mini: true, t: 0 }); });
+const picked = () =>FX.bump($('grid').querySelector('[aria-pressed=true],.see'), 1.08);
 function drawLocker() {
   const first = !save.picked; $('locker').classList.toggle('first', first); if (first) { tab = 'hero'; if (choice) save.hero = choice.id; }
   wallet(); const c = hero(), L = lookOf(c), G = $('grid');
   $('tabs').replaceChildren(...TABS.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; sub = 'kit'; trying = null; G.scrollTop = 0; say('tab'); drawLocker(); FX.rise(G.children, 16, 22); FX.bump($('tabs').querySelector('[aria-pressed=true]'), 1.08); }; return b; }));
   $('subs').hidden = tab !== 'kit'; if (tab === 'kit') seg($('subs'), [['kit', 'Diseño'], ['c1', 'Color 1'], ['c2', 'Color 2'], ['c3', 'Pantalón'], ['num', 'Dorsal']], sub, v => { sub = v; trying = null; drawLocker(); FX.rise(G.children, 12); });
-  G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick || 'Súper: ' + SUPERS[c.sup].name; $('buy').hidden = true;
-  if (first) { b1.textContent = choice ? c.name : '¿Quién eres?'; s1.textContent = choice ? 'Súper: ' + SUPERS[c.sup].name : 'Toca una cara'; $('buy').hidden = !choice; $('buy').textContent = 'Jugar con ' + c.name; }
+  G.className = ''; const info = $('info'), [b1, s1] = info.children; b1.textContent = c.name; s1.textContent = c.nick || ''; $('buy').hidden = true;
+  if (first) { b1.textContent = choice ? c.name : '¿Quién eres?'; s1.textContent = choice ? c.nick || '' : 'Toca una cara'; $('buy').hidden = !choice; $('buy').textContent = 'Jugar con ' + c.name; }
+  $('stand').classList.toggle('fut', tab === 'hero' && (!first || !!choice));
   if (tab === 'hero') {
-    G.className = 'hero'; const S = SUPERS[c.sup]; if (!first) s1.textContent = 'Súper: ' + S.name;
-    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.style.setProperty('--c', x.bg); b.setAttribute('aria-pressed', x === c && (!first || !!choice)); b.append(headPic(x, 'nada', 90)); b.insertAdjacentHTML('beforeend', `<span>${x.name}</span>`); b.onclick = () => { if (first) choice = x; else { save.hero = x.id; store(); } say('hero', CHARS.indexOf(x)); hop(); drawLocker(); picked(); }; return b; });
-    const note = document.createElement('div'); note.className = 'tile'; note.style.cssText = 'background:none;border:0;color:#fff;justify-content:center;font-size:14px;text-align:center'; note.textContent = first && !choice ? '' : S.text;
-    const tr = document.createElement('div'); tr.className = 'train'; const now = trainOf(c), base = D.totalStats(c, L);
-    STATS.forEach((n, i) => { const full = now[i] >= D.TRAIN_MAX, p = D.trainPrice(now[i]), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${n}</span><em>${full ? 'Al máximo' : `Subir ${p} ${coin}`}</em><i class="bar" style="--a:${base[i] / 14 * 100}%;--v:${(base[i] + now[i] * .6) / 14 * 100}%"></i>`; b.onclick = () => { if (full) { say('no'); return toast('Ya está al máximo'); } if (pay(p)) { sfx('train'); const t = [...now]; t[i]++; save.train[c.id] = t; store(); hop(); drawLocker(); FX.bump(G.querySelectorAll('.train button')[i], 1.08); } }; tr.append(b); });
-    G.replaceChildren(...tiles, note, ...(first ? [] : [tr])); return;
+    G.className = 'hero';
+    const tiles = CHARS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.setAttribute('aria-label', x.name); b.setAttribute('aria-pressed', x === c && (!first || !!choice)); b.append(cardPic(x)); b.onclick = () => { if (first) choice = x; else { save.hero = x.id; store(); } say('hero', CHARS.indexOf(x)); hop(); drawLocker(); picked(); }; return b; });
+    G.replaceChildren(...tiles); return;
   }
   if (tab === 'kit' && sub[0] === 'c') {
     G.className = 'colors'; G.replaceChildren(...COLORS.map(x => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Color ' + x); b.setAttribute('aria-pressed', L[sub] === x); b.onclick = () => { if (by(KITS, L.kit).fix) { say('no'); return toast(`La equipación ${by(KITS, L.kit).name} tiene sus propios colores`); } say('paint', COLORS.indexOf(x) % 12); FX.sparks(...touchAt, 12, [x, '#f6efdf']); setLook(c, { [sub]: x }); drawLocker(); picked(); }; return b; })); return;
@@ -232,6 +283,7 @@ function drawStage() {
   const f = fit($('stage')); if (!f) return; const [g, w, h] = f, c = hero(), L = { ...lookOf(c) }, blank = !save.picked && !choice;
   if (trying && L[tab] !== undefined) Object.assign(L, D.dress({ ...D.rawLook(c), [tab]: trying.id }));
   const field = tab === 'field' ? (trying?.id || save.field) : null, ball = tab === 'ball' ? (trying?.id || save.ball) : null;
+  if (tab === 'hero' && !blank) return drawCard(g, w, h, c, L, { room: !save.picked ? 62 : 14, up: Math.max(0, Math.sin(Math.min(1, (T - hopT) * 3) * Math.PI)) * 14 });
   if (field) { const t = fieldPic(field), k = Math.max(w / t.width, h / t.height); g.imageSmoothingEnabled = true; g.drawImage(t, (w - t.width * k) / 2, h - t.height * k, t.width * k, t.height * k); }
   else { g.fillStyle = blank ? '#d1de2f' : c.bg; g.fillRect(0, 0, w, h); for (const [a, b, col] of [[.62, .3, '#ffffff24'], [1.02, .72, '#231c4233']]) { g.fillStyle = col; g.beginPath(); g.moveTo(w * a, 0); g.lineTo(w * 1.1, 0); g.lineTo(w * 1.1, h); g.lineTo(w * b, h); g.fill(); } }
   if (FX.lively() && !field && !blank) { const q = Math.min(1, (T - hopT) * 1.8); g.save(); g.translate(w / 2, h * .52); g.rotate(T * .12); g.globalAlpha = .13 + (1 - q) * .3; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.moveTo(0, 0); g.lineTo(Math.cos(a - .1) * h, Math.sin(a - .1) * h); g.lineTo(Math.cos(a + .1) * h, Math.sin(a + .1) * h); } g.fill(); g.restore(); if (q < 1 && T > 1) { g.globalAlpha = 1 - q; g.lineWidth = 7 * (1 - q); g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(w / 2, h - 20, w * .55 * q, 26 * q, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
