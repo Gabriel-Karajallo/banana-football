@@ -22,7 +22,7 @@
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.500 6 .800-4.400 4.200 1.100 6-5.300-3-5.300 3 1.100-6L3.400 9.800l6-.800z"/></symbol>
 <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 3 1.500 5 4 5M17 6h4c0 3-1.500 5-4 5M12 15v4M8 20h8"/></symbol>
-<symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.500S10.500 3 12 7c1.500-4 5-4 5-2.500S15 7 12 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.500S10.500 3 12 7c1.500-4 5-4 5-2.500S15 7 12 7"/></symbol>
 <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.500"/><circle cx="9" cy="9" r=".900" fill="currentColor"/><circle cx="15" cy="15" r=".900" fill="currentColor"/><circle cx="15" cy="9" r=".900" fill="currentColor"/><circle cx="9" cy="15" r=".900" fill="currentColor"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3.400"/></symbol>
 <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8.500 4L3.500 7l2 4 2-1v10h9V10l2 1 2-4-5-3c-.600 1.600-2 2.400-3.500 2.400S9.100 5.600 8.500 4z"/></symbol>
@@ -98,7 +98,10 @@
   <div class="cols"><div id="stand"><canvas id="stage" aria-hidden="true"></canvas><p id="info" aria-live="polite"><b></b><span></span></p><button id="buy" class="main" type="button" hidden></button></div>
   <div id="shelf"><div id="subs" class="seg" role="group" hidden></div><div id="grid"></div></div></div></section>
 
-<section id="goals" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Desafíos</h2><span id="stats"></span></header><ul id="goalList"></ul></section>
+<section id="goals" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Desafíos</h2><div id="g-tab" class="seg" role="group" aria-label="Sección"></div><span class="purse"><i class="coin"></i><b class="coins"></b></span></header>
+  <div class="cols"><div id="g-feat"><canvas id="g-stage" aria-hidden="true"></canvas><em id="g-tag">Desafío destacado</em>
+    <div id="g-info"><b id="g-name"></b><span id="g-text"></span><i id="g-bar" class="bar"></i><p id="g-prize"></p><button id="g-go" class="main" type="button"></button></div></div>
+  <div id="g-panel"></div></div></section>
 
 <section id="settings" class="screen" hidden><header><button class="back" type="button" aria-label="Volver"><svg><use href="#i-back"/></svg></button><h2>Ajustes</h2></header>
   <div id="fields"><div id="song-row"><button id="song" type="button"><b>Canción del menú</b><span></span></button><button id="song-x" type="button" hidden>Quitar</button><input id="song-file" type="file" accept="audio/*" hidden></div><label>Música<input id="set-music" type="range" min="0" max="100" step="5"></label><label>Efectos<input id="set-sfx" type="range" min="0" max="100" step="5"></label>

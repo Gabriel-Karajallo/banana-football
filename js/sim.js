@@ -224,7 +224,7 @@ function hitPlayer(m, p, b) {
       b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
       if (head && p.vy > 60 && !p.stun) { b.vx += p.dir * 120; b.vy += 50; }
       if (d) b.mode = null;
-      if (vn < -110) ev(m, 'head', { x: b.x, y: b.y, v: -vn });
+      if (vn < -110) ev(m, 'head', { x: b.x, y: b.y, v: -vn, p: p.i, top: head });
     }
     touch(m, p, b);
   }

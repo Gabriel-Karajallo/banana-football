@@ -57,6 +57,7 @@ const buzz = p => { if (save.vibrate && navigator.vibrate) try { navigator.vibra
 export function startMatch(c, end) {
   cfg = c; onEnd = end; const F = by(FIELDS, c.field), B = by(BALLS, c.ball), R = c.level;
   M = createMatch({ p: [{ stats: totalStats(c.me, c.looks[0], trainOf(c.me)), sup: c.demo ? c.me.sup : supOf(c.me), ai: c.demo ? 1 : null }, { stats: totalStats(c.rival, c.looks[1], [R, R, R]), sup: c.rival.sup, ai: R }], field: F, ball: B, time: c.time, extras: c.extras });
+  M.st = { jumps: 0, posts: 0, headGoals: 0, airGoals: 0, superGoals: 0, maxDown: 0, usedSup: false, flash: false, lastSec: false, sleepy: false, touch: null };
   bits = []; pops = []; slow = shake = flash = joy = ended = acc = 0; paused = false; wasReady = [false, false]; countShown = 0; release();
   rings = []; hits = []; bangs = []; cut = rays = null; freeze = zoom = rain = lastSec = nearT = 0; net = [0, 0]; feet = [0, 1].map(() => ({ n: 0, fastT: 9, sign: 0, ice: 0, giant: 0, pull: 0 })); seen = new WeakSet(); airT = 5 + Math.random() * 5;
   $('n0').textContent = c.me.name; $('n1').textContent = c.rival.name;
@@ -94,8 +95,23 @@ const hit = (x, y, r, c = '#fff') => { if (save.fx) hits.push({ x, y, r, c, t: 0
 const punch = (x, y, v, stop = 0) => { if (!lively()) return; zoom = Math.max(zoom, v); zoomAt = [(x - view.x0) / view.vw * 100, (view.floor - y) / view.vh * 100]; freeze = Math.max(freeze, stop); };
 const dust = (x, n, v = 90, r = 7) => burst(x, 3, n, [fieldLook(cfg.field).floor[1], '#ffffffc0'], v, { up: 40, life: .4, r, s: 4, g: 60 });
 function boing(x, y) { let q = null, d = 60; for (const b of M.balls) { const e = Math.hypot(b.x - x, b.y - y); if (e < d) { d = e; q = b; } } if (q) q.sq = clock; }
+// Lo que cuenta para los logros: solo se mira, no cambia nada del partido
+function track(m, e) {
+  const st = m.st, me = m.p[0], el = m.total - m.time; if (!st || cfg.demo) return;
+  if (e.type === 'jump' && e.p === 0) st.jumps++;
+  else if (e.type === 'head' && e.p === 0 && e.top) st.touch = { k: 'head', t: m.clock, air: !me.ground };
+  else if (e.type === 'kick' && e.p === 0) st.touch = { k: 'kick', t: m.clock, air: !me.ground };
+  else if (e.type === 'supershot' && e.p === 0) st.touch = { k: 'super', t: m.clock, air: !me.ground };
+  else if (e.type === 'super' && e.p === 0) st.usedSup = true;
+  else if (e.type === 'bar' && m.last === 0) st.posts++;
+  else if (e.type === 'goal') {
+    if (e.who === 0 && !e.own) { const q = st.touch && m.clock - st.touch.t < 2.5 ? st.touch : null; if (q?.k === 'head') st.headGoals++; if (q?.k === 'super') st.superGoals++; if (q?.air) st.airGoals++; if (el < 5) st.flash = true; if (m.time < 1 && !m.golden) st.lastSec = true; }
+    if (e.who === 1 && el < 3) st.sleepy = true;
+    st.maxDown = Math.max(st.maxDown, m.score[1] - m.score[0]);
+  }
+}
 function handle(e) {
-  const m = M, S = SUPERS, x = e.x;
+  const m = M, S = SUPERS, x = e.x; track(m, e);
   if (e.type === 'kick') {
     const big = e.v > 750; sfx('kick', e.v, x); boing(x, e.y); burst(x, e.y, big ? 12 : 7, ['#fff', '#d1de2f'], big ? 420 : 230, { life: .3, r: big ? 9 : 6, s: 3 }); hit(x, e.y, big ? 46 : 28); ring(x, e.y, big ? 90 : 46, '#fff', big ? 9 : 5);
     if (e.p === 0) buzz(big ? 22 : 12); if (big) { shake = Math.max(shake, .3); punch(x, e.y, .5, .045); }
